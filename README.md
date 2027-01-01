@@ -1,13 +1,14 @@
 # BrailleReader
-This application will perform OCR on some Braille text that you have written with a pencil on special notebook pages, and generate RTF or TXT files!
+This application will perform OCR on scans of some Braille text that you have written with a pencil on special notebook pages, and generate RTF or TXT files!
 
-![Image RTF basic mode](https://github.com/LPBeaulieu/Typewriter-OCR-TintypeText/blob/main/TintypeText%20basic%20rtf%20mode%20screenshot.jpg)
+![BrailleReader Demo]()
 <h3 align="center">BrailleReader</h3>
 <div align="center">
   
-  [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPLv3.0-brightgreen.svg)](https://github.com/LPBeaulieu/TintypeText/blob/main/LICENSE)
-  
-  
+  [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPLv3.0-brightgreen.svg)](https://github.com/LPBeaulieu/BrailleReader/blob/main/LICENSE)
+  ![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
+  ![Windows](https://img.shields.io/badge/Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white)
+   
 </div>
 
 ---

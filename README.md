@@ -1,7 +1,7 @@
 # BrailleReader
 This application will perform OCR on scans of some Braille text that you have written with a pencil on special notebook pages, and generate RTF or TXT files!
 
-![BrailleReader Demo]()
+![BrailleReader Demo](https://github.com/LPBeaulieu/BrailleReader/blob/main/Braille%20Reader%20Demo.png)
 <h3 align="center">BrailleReader</h3>
 <div align="center">
   
@@ -97,7 +97,9 @@ value. A larger positive value of the multiplier will select for darker subcells
 to be selected as Braille dots. However, selecting too large a value will result in some Braille 
 dots to fail to be detected, as they are too light to meet the cutoff threshold. You may need to 
 play a little bit with that depending on the darkness of your lines and Braille dots. Again, it 
-helps to have nice dark Braille dots and fairly faint lines, such that the dots stand out more.
+helps to have nice dark Braille dots and fairly faint lines, such that the dots stand out more. 
+
+When using 0.7 mm HB mechanical pencil leads to draw Braille dots with the default Braille cell line color of rgb(225, 225, 225), a 'Braille Dot Detection Multiplier' setting of 7 to 10 gave me good OCR accuracy. Also, increasing the brightness by 20 units allowed to bleach out blemishes on the page from erasing mistakes with a vinyl eraser (option (3) from the Scan Processing Settings Menu). 
 
 You will need to place the blank notebook page scan in the 'Blank Braille Cell Grid Scan' subfolder 
 of the 'Scans' folder, and place your Braille scans within the 'Scans' folder before performing OCR.

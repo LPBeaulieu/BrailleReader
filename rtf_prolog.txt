@@ -1,0 +1,19 @@
+{\rtf1\ansi\deff0
+{\fonttbl
+	{\f0\froman Times;}{\f1\fswiss Arial;}{\f2\modern Lucida Console;}
+}
+{\stylesheet 
+	{\s0\ql\f0\fs24 Default Left-Aligned Body Text Paragraph Style;}
+	{\s1\qc\f0\fs24 \sbasedon0 Centered Body Text Paragraph Style;}
+	{\s2\qr\f0\fs24 \sbasedon0 Right-Aligned Body Text Paragraph Style;}
+	{\s3\qj\f0\fs24 \sbasedon0 Justified Body Text Paragraph Style;}
+	{\*\cs3\f0\fs24 Default Character Style;}
+	{\*\cs4\additive\f0\i \sbasedon3 Italics Character Style;}
+	{\*\cs5\additive\f0\caps \sbasedon3 Caps Character Style;}
+	{\*\cs6\additive\f0\b \sbasedon3 Bold Character Style;}
+	{\*\cs7\additive\f0\ul \sbasedon3 Underline Character Style;}
+	{\*\cs8\additive\f0\fs36\b Heading Character Style;}
+	{\*\cs9\additive\f0\scaps \sbasedon3 Small Caps Character Style;}
+	{\*\cs10\additive\f2 \sbasedon3 Monospace Character Style;}
+}
+\plain\fs24\widowctrl\hyphauto\ftnbj

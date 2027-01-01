@@ -141,7 +141,7 @@ from the root folder of the application. These contain certain sequences of Brai
 characters used to identify RTF formatting commands and Braille typeform indicators, 
 with the latter being only for Unified English Braille (UEB).
 
-Here are the basic characters of the default Grade I Braille Mode:
+Here are the basic characters of the default Grade I Braille Mode:<br>
 [['⠁', 'a'], ['⠃', 'b'], ['⠉', 'c'], ['⠙', 'd'], ['⠑', 'e'], ['⠋', 'f'], ['⠛', 'g'], 
 ['⠓', 'h'], ['⠊', 'i'], ['⠚', 'j'], ['⠅', 'k'], ['⠇', 'l'], ['⠍', 'm'], ['⠝', 'n'], 
 ['⠕', 'o'], ['⠏', 'p'], ['⠟', 'q'], ['⠗', 'r'], ['⠎', 's'], ['⠞', 't'], ['⠥', 'u'], 
@@ -237,9 +237,7 @@ RTF commands such as '\b ' include an optional space after them, which does not 
 in the rendered RTF document when opened in a word processor. Therefore, should you want 
 to include a space in your text after an RTF command, it will be important to include **two**
 spaces after it. For example, the string that was transcribed from Braille: 'Some\b  Bold\b0 text'
-would give the following result when rendered, where bold text is flanked by two asterisks 
-in this text file: 'Some **Bold**text'. Notice the missing space between '**Bold**' and 'text' 
-because only one space was included in the original text.
+would give the following result when rendered: 'Some <b>Bold</b>text'. Notice the missing space between '<b>Bold</b>Bold' and 'text' because only one space was included in the original text.
 
 Of note, any text following a backslash '\' in the transcribed text that is not recognized as 
 a valid RTF command will typically not be displayed in a word processor, although it will still 
@@ -328,10 +326,7 @@ from the next one on different pages, if possible. This is particularly useful f
 so that they would appear on the same page as the following paragraph. For example: 
 '\par\qc\keepn Heading\par Next paragraph on the same page as the heading'.
 
-  <br><b>And that's it!</b> You're now ready to convert your typewritten manuscript into digital format! You can now type away at the cottage or in the park without worrying about your laptop's battery life 
-  and still get your document polished up in digital form in the end! 🎉📖
-
-  <h3>PROLOG FILE</h3>
+<h3>PROLOG FILE</h3>
 BrailleReader automatically applies character styles to any Braille character formatting RTF commands or 
 typeform indicators used to format the text in italics, bold, underline, caps and smallcaps. To do this, 
 it extracts the character style information from the 'rtf_prolog.txt' file that is procedurally generated 
@@ -369,13 +364,14 @@ Importantly, make sure to only indent the prolog text with tabs '\t' and not wit
 as any spaces in the indentations will be retained at the very start of your document.
 
 <h3>FURTHER READING</h3>
+
 - Excellent and very clear reference book on RTF: 
 'RTF Pocket Guide', by Sean M. Burke, published by O'Reilly in 2003.
 
 - Comprehensive explanation of Grade I and Grade II Unified English Braille: 
 The Rules of Unified English Braille, Third Edition published by the International Council on English Braille (ICEB) in 2024.
 
-...And that's it! You can now scribble away on your Braille notebook cells and get polished documents in the end! Happy writing!
+<br><b>...And that's it!</b> You can now scribble away on your Braille notebook cells and get polished documents in the end! Happy writing! 🎉📖
   
 ## ✍️ Authors <a name = "author"></a>
 - 👋 Hi, I’m Louis-Philippe!

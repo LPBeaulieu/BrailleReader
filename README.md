@@ -1,19 +1,18 @@
-# TintypeText
-This typewriter OCR application can convert JPEG typewritten text images into RTF documents, while removing typos for you!
+# BrailleReader
+This application will perform OCR on some Braille text that you have written with a pencil on special notebook pages, and generate RTF or TXT files!
 
 ![Image RTF basic mode](https://github.com/LPBeaulieu/Typewriter-OCR-TintypeText/blob/main/TintypeText%20basic%20rtf%20mode%20screenshot.jpg)
-<h3 align="center">Tintype¶Text</h3>
+<h3 align="center">BrailleReader</h3>
 <div align="center">
   
   [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPLv3.0-brightgreen.svg)](https://github.com/LPBeaulieu/TintypeText/blob/main/LICENSE)
-  [![GitHub last commit](https://img.shields.io/github/last-commit/LPBeaulieu/TintypeText)](https://github.com/LPBeaulieu/TintypeText)
-  [![GitHub issues](https://img.shields.io/github/issues/LPBeaulieu/TintypeText)](https://github.com/LPBeaulieu/TintypeText)
+  
   
 </div>
 
 ---
 
-<p align="left"> BrailleReader is a tool allowing you to perform Optical Character Recognition (OCR) of scanned Braille 
+<p align="left"> <b>BrailleReader</b> is a tool allowing you to perform Optical Character Recognition (OCR) of scanned Braille 
 text written with a pen or pencil on special pages in JPEG format. A neat feature of this app is that 
 you include Rich Text Formatting (RTF) commands to include formatting information such as italics, bold, 
 underline, caps and smallcaps. You may also include RTF commands for line, paragraph, page and section 
@@ -56,13 +55,13 @@ py -m pip install numpy
 pip install alive-progress
 ```
 
-<b>Step 6</b>- Create the "Scans" folder in your working folder, and the "Blank Braille Cell Grid Scan" subfolder within the "Scans" folder:
+<b>Step 5</b>- Create the "Scans" folder in your working folder, and the "Blank Braille Cell Grid Scan" subfolder within the "Scans" folder:
 ```
 mkdir "Scans" 
 mkdir "Scans\Blank Braille Cell Grid Scan" 
 ```
 
-<b>Step 7</b>- You're now ready to use <b>BrailleReader</b>! 🎉
+<b>Step 6</b>- You're now ready to use <b>BrailleReader</b>! 🎉
 
 ## 🎈 Usage <a name="usage"></a>
 For best results, the Braille text should be written with nice dark dots (for example with a 0.7 mm HB

@@ -51,7 +51,7 @@ py -m pip install Pillow
 py -m pip install numpy
 ```
 
-<b>Step 4</b>- Install <b>alive-Progress</b> (Python module for a progress bar displayed in command line):
+<b>Step 4</b>- Install <b>Alive-Progress</b> (Python module for a progress bar displayed in command line):
 ```
 pip install alive-progress
 ```

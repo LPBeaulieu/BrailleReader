@@ -13,54 +13,18 @@ This typewriter OCR application can convert JPEG typewritten text images into RT
 
 ---
 
-<p align="left"> <b>Tintype¶Text</b> is a tool enabling you to convert scanned typewritten pages (in JPEG image format) into rich text format (RTF) 
-  documents, complete with formatting elements such as text alignment, paragraphs, <u>underline</u>, <i>italics</i>, <b>bold</b> and <del>strikethrough</del>. </p>
-<p align="left"> A neat functionality of <b>Tintype¶Text</b> is that the typos (wrong typewritten characters overlaid with a hashtag)
-  automatically get filtered out, and do not appear in the final RTF text. This feature, when combined with erasable typewriter ink (see https://www.reddit.com/r/typewriters/comments/ujqxrh/how_to_make_erasable_typewriter_ink/) brings the typewriter well into the 21<sup>st</sup> century as a data entry tool!
-  
-  - You can get my <b>deep learning models</b> for both typewriters on which I developed the code on my Google Drive (<i>2021 
-Royal Epoch</i> https://drive.google.com/drive/folders/1DUKqYf7wIkRAobC8fYPjum5gFOJqJurv?usp=sharing and <i>1968 Olivetti Underwood Lettera 33</i> https://drive.google.com/drive/folders/1sykG3zUfr8RJVbk59ClnzHjO3qgkXTmF?usp=sharing), where the datasets and other useful information to build your own datasets may be found. 
-- The code showcased in this github page is the one that was used to generate a model with <b>99.93% optical character recognition (OCR) accuracy</b> with the 2021 Royal Epoch typewriter, which is in production and commercially available (I'm not affiliated with them, no worries).
-- The generalizability of the model trained on a 2021 Royal Epoch typewriter was assessed on another unit of the same model (2019 Royal Epoch typewriter), with a text over 6,000 characters long. It gave an OCR accuracy of 99.22%, thus demonstrating that deep learning models trained with <b>Tintype¶Text</b> could be used with other typewriters of the same model (albeit with somewhat lower accuracy).
-  
-    <br> 
+<p align="left"> BrailleReader is a tool allowing you to perform Optical Character Recognition (OCR) of scanned Braille 
+text written with a pen or pencil on special pages in JPEG format. A neat feature of this app is that 
+you include Rich Text Formatting (RTF) commands to include formatting information such as italics, bold, 
+underline, caps and smallcaps. You may also include RTF commands for line, paragraph, page and section 
+breaks. This turns a sheet of paper in your very own analog word processor (thanks to RTF)! 
 </p>
 
 ## 📝 Table of Contents
-- [Dependencies / Limitations](#limitations)
 - [Getting Started](#getting_started)
 - [Usage](#usage)
 - [Author](#author)
 - [Acknowledgments](#acknowledgments)
-
-## ⛓️ Dependencies / Limitations <a name = "limitations"></a>
-- This Python project relies on the Fastai deep learning library (https://docs.fast.ai/) to generate a convoluted neural network 
-  deep learning model, which allows for typewriter optical character recognition (OCR). It also needs OpenCV to perform image segmentation 
-  (to crop the individual characters in the typewritten page images).
-  
-- A deep learning model trained on a specific typewriter is unlikely to generalize well to other typewriter brands, which may use different 
-  typesets and character spacing. It is therefore preferable to train a model on your own typewriter.
-- For best results, the typewritten text should be <b>double spaced</b> to avoid segmentation mistakes or omissions and the 8 1/2" x 11" typewritten pages should be <b>scanned at a resolution of 600 dpi</b>, as this resolution was used when writing the code.
-- Every typewritten line should have <b>at least five adjoining letters</b> in order to be properly detected. Should a line only contain a word with 
-  four or fewer letters, you could make up for the missing letters by using any character (other than "#") overlaid with a hashtag, which will 
-  be interpreted by the code as an empty string, and will not impact the meaningful text on the line in the final rich text format (RTF) document.
-- The <b>hashtag character is reserved</b> for designating typos, as a hyphen or equal sign overlaid with a hashtag are very similar to a hashtag 
-  character by itself and would lead to OCR accuracy loss if it were used as a regular character.
-- The <b>"@" symbol is reserved</b> to designate characters that are to be deleted (see description below) and should not be used on your typewriter, if it has such a type slug. 
-- It should be noted that one of the typewriters with which the code was developed  (1968 Olivetti Underwood Lettera 33) doesn’t have specific type slugs for numbers zero (0) and one (1). After the OCR step, the Python code will interpret whether the surrounding characters are also digits 
-  and assign the values to instances of uppercase “O” and lowercase “L” accordingly. It also converts the uppercase “O” into zero if it is 
-  in one of the closing RTF formatting commands (e.g. \iO is changed to \i0). Even if your typewriter has type slugs for zero and one, make sure that they are very distinct in appearance from the uppercase “O” and lowercase “L” in order to ensure good OCR accuracy. Otherwise, just use the letters instead. Also, the <b>equal sign</b> on the typewriter is interpreted as a <b>backslash</b> if it is followed by a letter or an RTF escape (\\' (ASCII rtf character escape), \\- (hyphenation point) or \\_ (nonbreaking hyphen)), which is useful in RTF commands and escape codes. For an in-depth explanation of all the most common RTF commands and escapes, please consult: https://www.oreilly.com/library/view/rtf-pocket-guide/9781449302047/ch01.html. 
-- To keep things as simple as possible in the (default) <b>basic RTF mode</b> of the "get_predictions.py" code, the use of curly brackets "{}" is disabled and "=par" is changed for "\par\pard" after OCR ("=" is used as there are no backslashes on typewriters). This means that the paragraph-formatting attributes (such as centered alignment, "<i>qc</i>" in the first line of the image above) are returned to their default values automatically when a new paragraph is started by typing "=par" on the typewriter.
-- In the <b>advanced RTF mode</b>, the use of two successive parentheses "(( and ))" is translated to curly braces "{ and }", respectively, in the "get_predictions.py" Python code. Also, "=par" is changed to "\par" in the advanced RTF mode (and not to "\par\pard" as in the basic RTF mode). This allows more flexibility and the use of the curly brackets already limits the scope of the RTF commands, so there is no need to have a "\pard" added automatically. The image below illustrates how to use the parentheses in RTF commands in the advanced RTF mode. 
-
-![Image RTF advanced mode](https://github.com/LPBeaulieu/Typewriter-OCR-TintypeText/blob/main/TintypeText%20advanced%20rtf%20mode%20image.jpg)<hr>
-
-- It is recommended to include a space between your text and the parentheses (single or double, see image above), to reduce segmentation issues due to staggered character rectangles. The Python code automatically removes these spaces (if present) in the final RTF document (see image above). 
-
-Despite these issues, the code has successfully located characters (segmentation step) on lines with at least 5 successive letters with a success 
-rate above 99.99% for the training/validation data consisting of over 25,000 characters. The only issue reported with the training/validation 
-data was an omitted period. As for the OCR accuracy, it was consistently above 99.8% regardless of the hyperparameters investigated (other than kernel size), provided
-a good-sized dataset is used for training. 
 
 
 ## 🏁 Getting Started <a name = "getting_started"></a>
@@ -114,83 +78,304 @@ mkdir "OCR Raw Data"
 <b>Step 9</b>- You're now ready to use <b>Tintype¶Text</b>! 🎉
 
 ## 🎈 Usage <a name="usage"></a>
-There are four different Python code files that are to be run in sequence. You can skip ahead to file 4 ("get_predictions.py") if you will be using one of the models in the Google Drive links above. You can find instructions for every Python file in the TintypeText - Typewriter Optical Character Recognition (OCR) playlist on my YouTube channel: https://www.youtube.com/playlist?list=PL8fAaOg_mhoEZkbQuRgs8MN-QSygAjdil.<br><br>
-<b>File 1: "create_rectangles.py"</b>- This Python code enables you to see the segmentation results (the green rectangles delimiting
-the individual characters on the typewritten image) and then write a ".txt" file with the correct labels for each rectangle. The mapping
-of every rectangle to a label will allow to generate a dataset of character images with their corresponding labels. The typewriter
-page images overlaid with the character rectangles are stored in the "Page image files with rectangles" folder, which is created
-automatically by the code.
+For best results, the Braille text should be written with nice dark dots (for example with a 0.7 mm HB
+mechanical pencil leads) and scanned at a minimal resolution of 200 dpi (in grayscale mode to save space, 
+as the scans are only processed in grayscale mode). 
 
-You might need to <b>alter the values</b> of the variables "<b>character_width</b>" (default value of 55 pixels for 8 1/2" x 11" typewritten pages 
-scanned at a resolution of 600 dpi) and "<b>spacer_between_characters</b>" (default value of 5 pixels), as your typewriter may have a different typeset than those of my typewriters (those two default parameters were suitable for both my <i>2021 Royal Epoch</i> and <i>1968 Olivetti Underwood Lettera 33</i> typewriters). Also, if your typewriter has a lot of ghosting (faint outline of the preceding character) or if the signal to noise ratio is elevated (because of high ink loading on the ribbon leading to lots of ink speckling on the page), the segmentation code might pick up the ghosting or noise as characters. As a result, you could then end up with staggered character rectangles. In the presence of dark typewritten text you should decrease the segmentation sensitivity (increase the number of non-white y pixels required for a given x coordinate in order for that x coordinate to be included in the segmentation). That is to say that on a fresh ribbon of ink, you should increase the value of 3 (illustrated below) to about 6 (results will vary based on your typewriter's signal to noise ratio) in the line 57 of "get_predictions.py" in order to avoid including unwanted noise in the character rectangles. 
-```
-x_pixels = np.where(line_image >= 3)[0] 
-```
-When your typewritten text gets fainter, change that digit back to 3 to make the segmentation more sensitive (to avoid omitting characters). These parameters ("character_width", "spacer_between_characters" and "line_image >= 3" should be adjusted in the same way in all the Python code files (except "train_model.py", where they are absent) to ensure consistent segmentation in all steps of the process.
+The Braille characters making up a word may span multiple lines, with the first characters of the next 
+line being automatically stitched to those of the previous line by the code. **It will then be very  important 
+to include a space as the first character of a line of the notebook pages if your previous word ended on 
+the last cell of the previous line**. Also, should a word end on the very last cell of a page, you would 
+need to include an empty cell as the first cell of the next page, so that there might be a space between
+these two words in the final text.
 
-![Image txt file processing](https://github.com/LPBeaulieu/TintypeText/blob/main/txt%20file%20example.jpg)<hr>
-The image above illustrates the format of the ".txt" file listing all of the character rectangle labels. In the first line, you can note that four of the characters are labeled as "@", which maps to the category "to be deleted". The three letters (C, X and I) have significant ink splattering and will not be included in the training data, as they are not representative of these characters. The fourth "@" on the first line corresponds to an artifact (some noise was above the filtering threshold and was picked up as a character). We also do not want to include it in the training data. The "lesser than" symbol highlighted in yellow on line 11 in the ".txt" file corresponds to an "empty" rectangle, which is mapped to the "space" category in the "Dataset" folder. The very last line of the typewriter scan image contains two typos (two characters overlaid with a hashtag symbol). They are represented by a "~" symbol in the ".txt" file on line 19. All the other character rectangles are represented by their own characters in the ".txt" file. 
-<br><br>
-Importantly, <b>such ".txt" files should be created, modified and saved exclusively in basic text editors</b> (such as Text Editor in Ubuntu 20.04), as more elaborate word processors would include extra formatting information that would interfere with the correct mapping of the character rectangles to their labels in the ".txt" file.
+The code also automatically converts any sequences of two or more spaces to a single space in the 
+final text (e.g., 'An   example' would lead to 'An example').
 
-<b>Furthermore, the ".txt" files in the "Training&Validation Data" folder must have identical names to their corresponding JPEG images (minus the file extensions).</b> For example, the file "my_text.txt" would contain the labels corresponding to the raw scanned typewritten page JPEG image (without the character rectangles) named "my_text.jpg". The presence of hyphens in the file name is only necessary for JPEG files intended for OCR predictions (see below, file 4 "get_predictions.py"), although you could include some hyphens in every file name just as well.
+BrailleReader detects Braille dots drawn in any of the six square subcells of every Braille cell on 
+the blank notebook pages, which may be generated from the option (2) of the Main Menu. To do that,
+you must first scan an empty notebook page (it doesn't matter if it is an odd or even page, as long 
+as it was printed using the same settings as the remaining pages of your notebook, so that we are 
+comparing apples to apples). The code will then determine the average grayscale value (a value between 
+0 (black) and 255 (white)) of all the subcells found on the page. It helps to keep the fairly light 
+default line color of the Braille cells, such that your Braille dots stand out nicely against them.
+This way, when you draw a dot in a subcell, it will bring the average grayscale value of that subcell 
+to a much lower (darker) value, and will be more likely to be detected as a dot by the code.
 
-<br>
- <b>File 2: "create_dataset.py"</b>- This code will crop the individual characters in the same way as the "create_rectangles.py" code,
- and will then open the ".txt" file containing the labels in order to create the dataset. Each character image will be sorted in its
- label subfolder within the "Dataset" folder, which is created automatically by the code. <br><br>
- A good practice <b>when creating a dataset</b> is to make the ".txt" file and then run the "create_dataset.py" code <b>one page at a time</b> (only one JPEG image and its corresponding ".txt" file at a time in the "Training&Validation Data" folder) to validate that the labels in the ".txt" file line up with the character rectangles on the typewritten text image. Such a validation step involves opening every "Dataset" subfolder and ensuring that every image corresponds to its subfolder label (pro tip: select the icon display option in the folder in order to display the image thumbnails, which makes the validation a whole lot quicker). You will need to delete the "Dataset" folder in between every page, otherwise it will add the labels to the existing ones within the subfolders. This makes it more manageable to correct any mistakes in the writing of the ".txt" files. Of note, some of the spaces are picked up as characters and framed with rectangles. You need to label those spaces with a lesser-than sign ("<"). Here is the list of symbols present in the ".txt" files mapping to the different characters rectangles:
-  
-  - <b>"<"</b>: "blank" character rectangle, which corresponds to a space. These character images are stored in the "space" subfolder within the "Dataset" folder.
-  - <b>"~"</b>: "typo" character rectangle (any character overlaid with "#"). These character images are stored in the "empty" subfolder within the "Dataset" folder. 
-  - <b>"@"</b>: "to be deleted" character rectangle (any undesired artifact or typo that wasn't picked up while typing on the typewriter). The 
-    "to be deleted" subfolder (within the "Dataset" folder) and all its contents is automatically deleted and the characters labeled with "@" in the ".txt" file will be absent
-    from the dataset, to avoid training on this erroneous data.
-  - All the other characters in the ".txt" files are the same as those that you typed on your typewriter. The character images are stored in subfolders within the "Dataset" folder bearing the character's name (e.g. "a" character images are stored in the subfolder named "a").
- 
-  <b>Once you're done validating</b> the individual ".txt" files, you can delete the "Dataset" folder once more, add <b>all of the ".txt" files along with their corresponding JPEG images</b> to the "Training&Validation Data" folder and run the "create_dataset.py" code to get your complete dataset! 
-  
-![Image folder tree structure](https://github.com/LPBeaulieu/TintypeText/blob/main/Folder%20tree%20structure%20image.jpg)<hr>
-The image above shows the folder tree structure of your working folder (above), along with the label subfolders within the "Dataset" folder (below).
- 
-  <br><b>File 3: "train_model.py"</b>- This code will train a convoluted neural network deep learning model from the labeled character images 
-  within the "Dataset" folder. It will also provide you with the accuracy of the model in making OCR predictions, which will be displayed
-  in the command line for every epoch (run through the entire dataset). The default hypeparameters (number of epochs=3, batch size=64, 
-  learning rate=0.005, kernel size=5) were optimal and consistently gave OCR accuracies above 99.8%, provided a good-sized dataset is used (above 25,000 characters).  
-  In my experience with this project, varying the value of any hyperparameter other than the kernel size did not lead to significant variations in accuracy.
-  As this is a simple deep learning task, the accuracy relies more heavily on having good quality segmentation and character images that 
-  accurately reflect those that would be found in text. Ideally, some characters would be typed with a fresh typewriter ribbon and others with an old one,
-  to yield character images of varying boldness, once again reflecting the irregularities normally observed when using a typewriter.
-  
-  When you obtain a model with good accuracy, you should rename it and do a backup of it along with the "Dataset" folder on which it was trained.
-  If you do change the name of the model file, you also need to update its name in the line 174 of "get_predictions.py":
-  ```
-  learn = load_learner(cwd + '/your_model_name')
-  ```
-  <br><b>File 4: "get_predictions.py"</b>- This code will perform OCR on JPEG images of scanned typewritten text (at a resolution of 600 dpi)
-  that you will place in the folder "OCR Raw Data". 
-  
-  <b>Please note that all of the JPEG file names in the "OCR Raw Data" folder must contain at least one hyphen ("-") in order for the code
-  to properly create subfolders in the "OCR Predictions" folder. These subfolders will contain the rich text format (RTF) OCR conversion documents.</b> 
-  
-  The reason for this is that when you will scan a multi-page document in a multi-page scanner, you will provide your scanner with a file root name (e.g. "my_text-") and the scanner will number them automatically (e.g."my_text-.jpg", "my_text-0001.jpg", "my_text-0002.jpg", "my_text-"0003.jpg", etc.) and the code would then label the subfolder within the "OCR Predictions" folder as "my_text". The OCR prediction results for each page will be added in sequence to the "my_text.rtf" file within the "my_text" subfolder of the "OCR Predictions" folder. Should you ever want to repeat the OCR prediction for a set of JPEG images, it would then be important to remove the "my_text" subfolder before running the "get_predictions.py" code once more, in order to avoid appending more text to the existing "my_text.rtf" file.
+You may tune the grayscale threshold below which a subcell is deemed to contain a Braille dot by 
+changing the value of the 'Braille Dot Detection Multiplier' in the option (2) of the Scans Processing
+Settings Menu (option (3) of the Main Menu). This multiplier represents how many standard deviations 
+of the distribution of blank subcell grayscale values will be subtracted from the average grayscale 
+value. A larger positive value of the multiplier will select for darker subcells in order for them 
+to be selected as Braille dots. However, selecting too large a value will result in some Braille 
+dots to fail to be detected, as they are too light to meet the cutoff threshold. You may need to 
+play a little bit with that depending on the darkness of your lines and Braille dots. Again, it 
+helps to have nice dark Braille dots and fairly faint lines, such that the dots stand out more.
 
-If you changed the name of your deep learning model, or if you are using one of the models that I trained, you will to update the model name within the "get_predictions.py" code. That is to say that you will need to change "typewriter_OCR_cnn_model" for the name of your model in line 174 of "get_predictions.py":
-               
-```              
-learn = load_learner(cwd + '/typewriter_OCR_cnn_model')
-```
-               
-As mentioned above, since fresh typewriter ink ribbons lead to darker text and more ink speckling on the page, in the presence of dark typewritten text you should decrease the segmentation sensitivity (increase the number of non-white y pixels required for a given x coordinate in order for that x coordinate to be included in the segmentation). That is to say that on a fresh ribbon of ink, you should increase the value of 3 (illustrated below) to about 6 (results will vary based on your typewriter's signal to noise ratio) in the line 56 of "get_predictions.py" in order to avoid including unwanted noise in the character rectangles. 
-```
-x_pixels = np.where(line_image >= 3)[0] 
-```
-When your typewritten text gets fainter, change that digit back to 3 to make the segmentation more sensitive (to avoid omitting characters).
+You will need to place the blank notebook page scan in the 'Blank Braille Cell Grid Scan' subfolder 
+of the 'Scans' folder, and place your Braille scans within the 'Scans' folder before performing OCR.
 
-        
+Also, you may include a True Type Font ('.ttf') file in the 'Page Numbers Font TTF file' subfolder
+of the root folder in order to use a different font for the page numbers than the default font.
+
+When the code runs, it will perform segmentation (it determines the location of the Braille cells based 
+on the location of the black squares at the top corners of the notebook pages. The code will create 
+JPEG images within the 'JPEG images with rectangles' subfolder in the 'Scans' folder to allow
+you to visualize the segmentation results. The green rectangles show the location of the detected
+Braille cells, while the red squares are drawn where the code has located the black squares. The
+blue rectangles show where the code was looking for the black squares, so it **is very important that 
+you do not write anything within the blue rectangle area, as it could interfere with segmentation**.
+
+While the code automatically corrects slight page tilts, you may need to rescan your page if the 
+tilt was too significant for the code to handle it. The code automatically crops the outer edges of 
+the page when rotating the pages so that it doesn't interfere with the detection of the black squares. 
+The area that was cropped out is shown on the segmentation results images as a light gray shaded area. 
+Should this area result in loss of meaningful information for you, you might prefer to scale down the 
+notebook pages when printing (no smaller than 95% of the initial scale though, as the black squares 
+would then be located partially below the blue rectangles mentioned above) in order to increase the 
+size of the margins in the scaled down page.
+
+<h3>BRAILLE JSON FILES</h3>
+Three Braille JSON files are automatically generated by the code should they be absent 
+from the root folder of the application. These contain certain sequences of Braille 
+characters used to identify RTF formatting commands and Braille typeform indicators, 
+with the latter being only for Unified English Braille (UEB).
+
+Here are the basic characters of the default Grade I Braille Mode:
+[['⠁', 'a'], ['⠃', 'b'], ['⠉', 'c'], ['⠙', 'd'], ['⠑', 'e'], ['⠋', 'f'], ['⠛', 'g'], 
+['⠓', 'h'], ['⠊', 'i'], ['⠚', 'j'], ['⠅', 'k'], ['⠇', 'l'], ['⠍', 'm'], ['⠝', 'n'], 
+['⠕', 'o'], ['⠏', 'p'], ['⠟', 'q'], ['⠗', 'r'], ['⠎', 's'], ['⠞', 't'], ['⠥', 'u'], 
+['⠧', 'v'], ['⠺', 'w'], ['⠭', 'x'], ['⠽', 'y'], ['⠵', 'z'], ['⠂', ','], ['⠲', '.'], 
+['⠦', '?'], ['⠖', '!'], ['⠄', '’'], ['⠤', '-'], ['⠒', ':'], ['⠆', ';'], ['⠶', "'"], 
+['⠶⠶', '"'], ['⠐⠠⠤', '—'], ['⠲⠲⠲', '…'], ['⠨⠣', '['], ['⠨⠜', ']'], ['⠈⠨⠣', '['], 
+['⠈⠨⠜', ']'], ['⠠⠨⠣', '['], ['⠠⠨⠜', ']'], ['⠠⠐⠣', '('], ['⠠⠐⠜', ')'], ['⠐⠣', '('], 
+['⠐⠜', ')'], ['⠸⠣', '{'], ['⠸⠜', '}'], ['⠠⠸⠣', '{'], ['⠠⠸⠜', '}'], ['⠈⠠⠹', '†'], 
+['⠈⠠⠻', '‡'], ['⠐⠖', '+'], ['⠐⠤', '-'], ['⠐⠦', '✕'], ['⠐⠲', '⋅'], ['⠐⠌', '÷'], 
+['⠈⠜', '>'], ['⠈⠣', '<'], ['⠐⠶', '='], ['⠈⠉', '¢'], ['⠈⠎', '$'], ['⠈⠑', '€'], 
+['⠈⠇', '£'], ['⠨⠴', '%'], ['⠘⠚', '°'], ['⠸⠹', '#'], ['⠈⠯', '&'], ['⠘⠉', '©'], 
+['⠘⠞', '™'], ['⠸⠲', '•'], ['⠈⠁', '@'], ['⠐⠔', '*'], ['⠠⠤', '—'], ['⠸⠌', '/'], 
+['⠸⠡', r'\\'], ['⠠⠦', '‘'], ['⠠⠴', '’'], ['⠈⠔', '∼'], ['⠐⠂', '〃'], ['⠘⠦', '“'], 
+['⠘⠴', '”'], ['⠘⠏', '¶'], ['⠘⠗', '®'], ['⠘⠎', '§'], ['⠨⠤', '_'], ['⠸⠦', '«'], 
+['⠸⠴', '»'], ['⠈⠽', '¥'], ['⠘⠰⠖', '¡'], ['⠘⠰⠦', '¿'], ['⠨⠍', 'μ'], ['⠸⠖', '±']] 
+
+The 'Current Braille Mode' setting of the option (7) of the Scan Processing Settings Menu, 
+with possible values of 1 for Grade I Braille Mode, 2 for Extended Grade I Braille Mode or 
+3 for Coding Braille Mode, will determine which correspondingly named Braille JSON file is 
+used to transcribe the Braille into printed form.
+The first ('Grade I Braille Mode') and second ('Extended Grade I Braille Mode') modes are for
+writing normal text, with the latter including grade II characters that must all exclusively
+be used as groupsigns, except for ['⠯', 'and'], ['⠿', 'for'], ['⠷', 'of'], ['⠮', 'the'],
+['⠾', 'with'], which may be used both as groupsigns and wordsigns. The third mode ('Coding
+Braille Mode') is for generating code files. You are free to modify these JSON files should
+you be using another Braille version than Unified English Braille (UEB), and the code will let
+you know should there be any ambiguities in your modified JSON files that need to be
+addressed.
+
+Here is a description of the Braille JSON file keys with their default values being parenthesized.
+You may modify the JSON files, however the code relies on the JSON dictionary key labels 
+(e.g., 'Line Break RTF Command in Braille') to extract the Braille string values corresponding 
+to these keys. You must then only modify the values (e.g., "⠸⠡⠇⠔⠑['⠀']?" for the 
+'Line Break RTF Command in Braille' JSON key mentioned above), while making sure that 
+any new values are not found within other values of the JSON dictionary, with the exception 
+of opening and closing character formatting RTF commands (more on that below). The reason 
+for this is that the code changes the Braille RTF commands sequentially and you do not want 
+one of these substitutions to happen in the middle of a different RTF command. For example, 
+'⠸⠡⠃' ('\b') could also be found within a hypothetical RTF command '⠸⠡⠃⠕⠇⠙' ('\bold') 
+that you would have included in the Braille JSON file for illustration purposes only, 
+which would lead to '\b⠕⠇⠙' if the former were processed before the latter.
+
+<h3>AUTOMATIC TYPO REMOVAL</h3>
+'Typos Braille Designator' ('⠿⠿'): The sequence of Braille characters that will automatically be removed by the code. 
+Should you write Braille in ink, you could simply fill the typo with dots and include another full cell after it.
+
+<h3>NUMERIC CHARACTERS</h3>
+Any consecutive sequence of Braille characters between a-j and decimal points ('.' in English), 
+thousandths separators (',' in English) or numeric fraction lines ('/'), of which sequence is 
+preceded by a numeric mode indicator Braille character ('⠼') will be transcribed in numeric format.
+For example, '⠼⠁⠃⠉⠂⠙⠑⠋⠲⠛⠓' would be transcribed to '123,456.78', and '⠼⠁⠌⠃' would be transcribed to '1/2'.
+
+'Numeric Fraction Line' ('⠌', '/')
+'Decimal Point Character' ('⠲', '.')
+'Thousandths Separator Character' ('⠂', ',')
+
+<h3>UPPERCASE CHARACTERS (ALL LANGUAGES), UPPERCASE WORDS AND PASSAGES (ONLY IN UNIFIED ENGLISH BRAILLE (UEB))</h3>
+'Uppercase Prefix' ('⠠'): The uppercase prefix that may be used before a Braille letter in order to capitalize it, 
+or before a word ('⠠⠠') to capitalize the entire word (or up to the capitalization terminator symbol ('⠠⠄'), 
+or before a passage ('⠠⠠⠠') to capitalize every letter up to the capitalization terminator symbol.
+The uppercase typeform indicators are mapped to the character style number 5 
+in the RTF prolog ('{\*\cs5\additive\f0\caps \sbasedon3 Caps Character Style;}' by default).
+
+Should you be using a Braille version other than Unified English Braille (UEB), you could possibly need 
+to change the value of the key 'Uppercase Prefix' in the Braille JSON dictionaries.
+
+<h3>RTF CHARACTER FORMATTING COMMANDS IN BRAILLE (ALL LANGUAGES)</h3>
+The italics, bold, underline, caps and small caps opening and closing RTF commands 
+give you another option to format your text. These work in any language, provided 
+that you set the corresponding JSON dictionary values to unambiguous search queries,
+and that the closing RTF commands end with the numeral zero ('⠼⠚') before any optional 
+spaces (['⠀']?).
+
+Italics Opening RTF Command: '\i', default Braille value of r"⠸⠡⠊['⠀']?", 
+where ['⠀']? means the presence of zero or one empty Braille cell 
+(**it should be noted that the '⠀' character is an empty Braille cell and not a space!**) 
+Italics Closing RTF Command: '\i0', default Braille value of r"⠸⠡⠊⠼⠚['⠀']?"
+
+Bold Opening RTF Command: '\b', default Braille value of r"⠸⠡⠃['⠀']?"
+Bold Closing RTF Command: '\b0', default Braille value of r"⠸⠡⠃⠼⠚['⠀']?"
+
+Underline Opening RTF Command: '\ul', default Braille value of r"⠸⠡⠥⠇['⠀']?"
+Underline Closing RTF Command: '\ul0', default Braille value of r"⠸⠡⠥⠇⠼⠚['⠀']?"
+
+Caps Opening RTF Command: '\caps', default Braille value of r"⠸⠡⠉⠁⠏⠎['⠀']?"
+Caps Closing RTF Command: '\caps0', default Braille value of r"⠸⠡⠉⠁⠏⠎⠼⠚['⠀']?"
+
+Small caps Opening RTF Command: '\scaps', default Braille value of r"⠸⠡⠎⠉⠁⠏⠎['⠀']?"
+Small caps Closing RTF Command: '\scaps0', default Braille value of r"⠸⠡⠎⠉⠁⠏⠎⠼⠚['⠀']?"  
+
+<h3>A NOTE ON OPTIONAL SPACES FOLLOWING RTF COMMANDS</h3>
+RTF commands such as '\b ' include an optional space after them, which does not show up 
+in the rendered RTF document when opened in a word processor. Therefore, should you want 
+to include a space in your text after an RTF command, it will be important to include **two**
+spaces after it. For example, the string that was transcribed from Braille: 'Some\b  Bold\b0 text'
+would give the following result when rendered, where bold text is flanked by two asterisks 
+in this text file: 'Some **Bold**text'. Notice the missing space between '**Bold**' and 'text' 
+because only one space was included in the original text.
+
+Of note, any text following a backslash '\' in the transcribed text that is not recognized as 
+a valid RTF command will typically not be displayed in a word processor, although it will still 
+be visible when opening the RTF file in a simple text editor like Notepad.
+
+Also, there are no optional spaces after RTF escapes. If you were to manually escape a special character,
+any spaces included after the RTF escapes would make their way into the final document (e.g., "\'a9 2027" 
+would be displayed as '© 2027' in your word processor).
+
+<h3>TYPEFORM INDICATORS FOR ITALICS, BOLD, UNDERLINE AND SCRIPT (ONLY IN UNIFIED ENGLISH BRAILLE (UEB))</h3>
+The following typeform indicators are only valid for English Braille. Should you write with
+another Braille version than Unified English Braille (UEB), you would either need to alter 
+the JSON file and include your own typeform indicators, or use the opening and 
+closing character formatting RTF commands described below.
+
+The Braille typeform indicators for italicized symbols, words and passages are the following:
+Symbol (the next character will be written in italics): '⠨⠆'
+Word (the entire word, up to the next space or the italics terminator ('⠨⠄') will be in italics): '⠨⠂'
+Passage (the entire passage, up to the next italics terminator will be in italics): '⠨⠶'
+The italics typeform indicators are mapped to the character style number 4
+in the RTF prolog ('{\*\cs4\additive\f0\i \sbasedon3 Italics Character Style;}' by default).
+
+The same logic holds for the following Braille typeform indicators:
+
+The bold typeform indicators are mapped to the character style number 6
+in the RTF prolog ('{\*\cs6\additive\f0\b \sbasedon3 Bold Character Style;}' by default).
+
+Bold Symbol: '⠘⠆'
+Bold Word: '⠘⠂'
+Bold Passage: '⠘⠶'
+Bold Terminator (for Bold Words and Passages): '⠘⠄'
+
+The underline typeform indicators are mapped to the character style number 7
+in the RTF prolog ('{\*\cs7\additive\f0\ul \sbasedon3 Underline Character Style;}' by default).
+
+Underline Symbol: '⠸⠆'
+Underline Word: '⠸⠂'
+Underline Passage: '⠸⠶'
+Underline Terminator (for Underline Words and Passages): '⠸⠄'
+
+The script typeform indicators are mapped to the character style number 8 
+in the RTF prolog ('{\*\cs8\additive\f0\fs36\b Heading Character Style;}' by default).
+
+Script Symbol: '⠈⠆'
+Script Word: '⠈⠂'
+Script Passage: '⠈⠶'
+Script Terminator (for Script Words and Passages): '⠈⠄'
+
+It should be noted that the superscript and subscript UEB typeform indicators are not 
+supported by the code. You will need to use the Braille RTF commands for these character 
+formatting elements (see the 'Other RTF Commands in Braille (All Languages)' section below).
+
+<h3>OTHER RTF COMMANDS IN BRAILLE (ALL LANGUAGES)</h3>
+Here is a list of other RTF commands with their default Braille values being parenthesized:
+
+- 'Line Break RTF Command in Braille' ("⠸⠡⠇⠔⠑['⠀']?"): Insert a line break.
+
+- 'Paragraph Break RTF Command in Braille' ("⠸⠡⠏⠜['⠀']?"): Insert a paragraph break. 
+The code will automatically replace these with '\par\pard ' to reset the paragraph settings to their default values.
+
+- 'Page Break RTF Command in Braille' ("⠸⠡⠏⠁⠛⠑['⠀']?"): Insert a page break.
+
+- 'Section Break RTF Command in Braille' ("⠸⠡⠎⠃⠅⠏⠁⠛⠑['⠀']?"): Insert a section break that also starts a new page.
+
+- 'Subscript RTF Command in Braille' ("⠸⠡⠎⠥⠃['⠀']?"): Subscript (e.g., 'You need to drink plenty of H{\sub 2}O'), 
+where the curly brackets delimit the subscript command.
+
+- 'Superscript RTF Command in Braille' ("⠸⠡⠎⠥⠏⠻['⠀']?"): Superscript (e.g., 'This is the 1{\super st} time that I use RTF commands!').
+
+- 'Tab RTF Command in Braille' ("⠸⠡⠞⠁⠃['⠀']?"): Insert a tab.
+
+- 'Left Alignment RTF Command in Braille' ("⠸⠡⠟⠇['⠀']?"): Left alignment for this paragraph. 
+Simply add the Braille form of '\ql ' after '\par' (e.g., '\par\ql Your Left-Aligned Paragraph').
+
+- 'Right Alignment RTF Command in Braille' ("⠸⠡⠟⠗['⠀']?"): Right alignment for this paragraph. 
+Simply add the Braille form of '\qr ' after '\par' (e.g., '\par\qr Your Right-Aligned Paragraph').
+
+- 'Centered Alignment RTF Command in Braille' ("⠸⠡⠟⠉['⠀']?"): Center alignment for this paragraph. 
+Simply add the Braille form of '\qc ' after '\par' (e.g., '\par\qc Your Center Aligned Paragraph').
+
+- 'Justified Alignment RTF Command in Braille' ("⠸⠡⠟⠚['⠀']?"): Justified alignment for this paragraph. 
+Simply add the Braille form of '\qj ' after '\par' (e.g., '\par\qj Your Justified Paragraph').
+
+- 'Do Not Split This Paragraph RTF Command in Braille' ("⠸⠡⠅⠑⠑⠏⠝['⠀']?"): Do not split this paragraph 
+from the next one on different pages, if possible. This is particularly useful for heading paragraphs, 
+so that they would appear on the same page as the following paragraph. For example: 
+'\par\qc\keepn Heading\par Next paragraph on the same page as the heading'.
+
   <br><b>And that's it!</b> You're now ready to convert your typewritten manuscript into digital format! You can now type away at the cottage or in the park without worrying about your laptop's battery life 
   and still get your document polished up in digital form in the end! 🎉📖
-  
+
+  <h3>PROLOG FILE</h3>
+BrailleReader automatically applies character styles to any Braille character formatting RTF commands or 
+typeform indicators used to format the text in italics, bold, underline, caps and smallcaps. To do this, 
+it extracts the character style information from the 'rtf_prolog.txt' file that is procedurally generated 
+by the code should it be absent from the root folder. 
+
+Here are the different parts making up the RTF prolog text 
+(Please refer to the following excellent reference on RTF, 'RTF Pocket Guide',
+by Sean M. Burke, published by O'Reilly in 2003 for more details):
+1- '{\rtf1' (required) : indicates that the RTF document is in the version 1, 
+which is the only ever released version.
+2- '\ansi' (required) : describes the character set for the RTF file.
+3- '\deff0' (required) : sets the default font as the font number zero in the font table (f0).
+4- '\fonttbl' (required) : lists all of the fonts used in the document. 
+Each separate font entry must end with a semicolon before the closing curly bracket.
+5- '\stylesheet' (required) : lists all of the character ('\csN') and paragraph ('\sN') styles,
+with 'N' representing the style number.
+
+When modifying the character styles ('\csN', where N is the index of the character style) 
+of the RTF prolog text file 'rtf_prolog.txt', it is important to keep them numbered as such:
+\cs4: Italics Character Style
+\cs5: Caps Character Style
+\cs6: Bold Character Style
+\cs7: Underline Character Style
+\cs8: Script Braille Formatting Indicator Character Style
+\cs9: Smallcaps Character Style
+
+Also, you must avoid including spaces between any formatting commands and you need to include 
+a space after your last formatting command, as in the following example:
+{\*\cs4\additive\f0\fs{default_body_font_size_half_points}\i \sbasedon3 Italics Character Style;}
+
+The reason for this is that the code procedurally extracts all of the formatting information 
+from these styles when applying character style information.
+
+Importantly, make sure to only indent the prolog text with tabs '\t' and not with spaces, 
+as any spaces in the indentations will be retained at the very start of your document.
+
+<h3>FURTHER READING</h3>
+- Excellent and very clear reference book on RTF: 
+'RTF Pocket Guide', by Sean M. Burke, published by O'Reilly in 2003.
+
+- Comprehensive explanation of Grade I and Grade II Unified English Braille: 
+The Rules of Unified English Braille, Third Edition published by the International Council on English Braille (ICEB) in 2024.
+
+...And that's it! You can now scribble away on your Braille notebook cells and get polished documents in the end! Happy writing!
   
 ## ✍️ Authors <a name = "author"></a>
 - 👋 Hi, I’m Louis-Philippe!

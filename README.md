@@ -29,53 +29,40 @@ breaks. This turns a sheet of paper in your very own analog word processor (than
 
 ## 🏁 Getting Started <a name = "getting_started"></a>
 
+If your PC runs on Windows version 10 or later with a x86-64 architecture, then you will be able to run the compiled version of the Python script without need for installation of dependencies. Simply download the zipped folder in the release section and extract it in any destination of your choosing where you have writing permissions, such as the "Documents" folder. Then move on to the "Usage" section below for more on how to use the executable file within the working folder.
+
 The following instructions will be provided in great detail, as they are intended for a broad audience and will
-allow to run a copy of <b>Tintype¶Text</b> on a local computer. Here is a link to an instructional video explaining the steps 1 through 8 described below: https://www.youtube.com/watch?v=FG9WUW6q3dI&list=PL8fAaOg_mhoEZkbQuRgs8MN-QSygAjdil&index=2.
+allow to run a copy of <b>BrailleReader</b> on a local computer.
 
-The paths included in the code are formatted for Unix (Linux) operating systems (OS), so the following instructions 
-are for Linux OS environments.
+Start by holding the "Shift" key while right-clicking in your working folder, then select "Open PowerShell window here" to access the PowerShell in your working folder and enter the commands described below.
 
-<b>Step 1</b>- Go to the command line in your working folder and install the <b>Atom</b> text editor to make editing the code easier:
+<b>Step 1</b>- Install <b>OpenCV</b> (Python library for image segmentation):
 ```
-sudo snap install atom --classic
-```
-
-<b>Step 2</b>- Create a virtual environment (called <i>env</i>) in your working folder:
-```
-python3 -m venv env
+py -m pip install opencv-python
 ```
 
-<b>Step 3</b>- Activate the <i>env</i> virtual environment <b>(you will need to do this step every time you use the Python code files)</b> 
-in your working folder:
+<b>Step 2</b>- Install <b>Pillow</b> (Python module for generating the Braille Notebook Pages PDF):
 ```
-source env/bin/activate
-```
-
-<b>Step 4</b>- Install <b>PyTorch</b> (Required Fastai library to convert images into a format usable for deep learning) using the following command (or the equivalent command found at https://pytorch.org/get-started/locally/ suitable to your system):
-```
-pip3 install torch torchvision torchaudio --extra-index-url https://download.pytorch.org/whl/cpu
+py -m pip install Pillow
 ```
 
-<b>Step 5</b>- Install the <i>CPU-only</i> version of <b>Fastai</b> (Deep Learning Python library, the CPU-only version suffices for this application, as the character images are very small in size):
+<b>Step 3</b>- Install <b>NumPy</b> (Python module for processing the pixel data within your JPEG scans):
 ```
-pip install fastai
-```
-
-<b>Step 6</b>- Install <b>OpenCV</b> (Python library for image segmentation):
-```
-pip install opencv-python
+py -m pip install numpy
 ```
 
-<b>Step 7</b>- Install <b>alive-Progress</b> (Python module for a progress bar displayed in command line):
+<b>Step 4</b>- Install <b>alive-Progress</b> (Python module for a progress bar displayed in command line):
 ```
 pip install alive-progress
 ```
 
-<b>Step 8</b>- Create the folder "OCR Raw Data" in your working folder:
+<b>Step 6</b>- Create the "Scans" folder in your working folder, and the "Blank Braille Cell Grid Scan" subfolder within the "Scans" folder:
 ```
-mkdir "OCR Raw Data" 
+mkdir "Scans" 
+mkdir "Scans\Blank Braille Cell Grid Scan" 
 ```
-<b>Step 9</b>- You're now ready to use <b>Tintype¶Text</b>! 🎉
+
+<b>Step 7</b>- You're now ready to use <b>BrailleReader</b>! 🎉
 
 ## 🎈 Usage <a name="usage"></a>
 For best results, the Braille text should be written with nice dark dots (for example with a 0.7 mm HB

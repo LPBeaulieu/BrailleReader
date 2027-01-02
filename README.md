@@ -99,7 +99,11 @@ dots to fail to be detected, as they are too light to meet the cutoff threshold.
 play a little bit with that depending on the darkness of your lines and Braille dots. Again, it 
 helps to have nice dark Braille dots and fairly faint lines, such that the dots stand out more. 
 
-When using 0.7 mm HB mechanical pencil leads to draw Braille dots with the default Braille cell line color of rgb(225, 225, 225), a 'Braille Dot Detection Multiplier' setting of 7 to 10 gave me good OCR accuracy. Also, increasing the brightness by 20 units allowed to bleach out blemishes on the page from erasing mistakes with a vinyl eraser (option (3) from the Scan Processing Settings Menu). 
+When using 0.7 mm HB mechanical pencil leads to write Braille dots with the default Braille cell 
+line color of rgb(225, 225, 225), a 'Braille Dot Detection Multiplier' setting of around 20
+gave me good OCR accuracy for pages scanned at 200 dpi with a normal scanner lightness setting.
+Also, the default BrailleReader brightness setting of 20 allowed to bleach out smudges on the 
+page from erasing pencil marks.
 
 You will need to place the blank notebook page scan in the 'Blank Braille Cell Grid Scan' subfolder 
 of the 'Scans' folder, and place your Braille scans within the 'Scans' folder before performing OCR.
@@ -123,6 +127,46 @@ Should this area result in loss of meaningful information for you, you might pre
 notebook pages when printing (no smaller than 95% of the initial scale though, as the black squares 
 would then be located partially below the blue rectangles mentioned above) in order to increase the 
 size of the margins in the scaled down page.
+
+<h3>SCANNING THE BRAILLE PAGES</h3>
+When scanning in **duplex mode** (two-sided scans) or scanning pages that have writing only on one side, 
+no special measures need to be taken with respect to the JPEG file names, as long as they all share the 
+same base file name and only differ by the numbered suffix that will be added by the scanner 
+(e.g., 'my_text.jpg', 'my_text0001.jpg', etc.).
+
+However, when scanning pages on which you have written on both sides in **simplex mode** (one-sided scans),
+first scan the right-hand pages by specifying a file name that doesn't start with 'back' (more on that in 
+a bit). **Once the odd pages are scanned**, you would simply **recover the stack of pages without reordering
+it and scan the reverse pages with the same file name, but now preceded by 'back_'**. The code will 
+automatically collate the left- and right-hand pages in the right order when performing OCR predictions, 
+so you can just scan the recovered stack of pages as-is without reordering it. You will then need to 
+set the 'Auto Collate Mode' ON by pressing press 't' key while in the 'Scan Processing Settings Menu'.
+
+For example, your first scanned right-hand page file name would be 'my_text-.jpg' and your first scanned
+left-hand page (the back side of the last odd page) file name would be 'back_my_text-.jpg'.
+
+<h3>WHAT TO DO IN CASE OF POOR OCR ACCURACY</h3>
+If you observe a lot of gibberish on your RTF or TXT file containing the OCR results, you should check
+a few things:
+
+1- Check the segmentation results (green rectangles in the JPEG files created in the 'JPEG images with rectangles'
+subfolder of the 'Scans' folder). You might need to rescan a page if it wasn't segmented properly.
+2- It might seem a little excessive, however I have encountered printer problems whereby the page was 
+near-perfectly straight at the top of the page and then rather tilted in the bottom of the page, meaning 
+that the page printed unevenly (it became tilted in the middle of printing). The code locates the page 
+tilt based on the black squares in the top corners of the pages. If the page tilt changes mid-printing 
+for any reason, then the code cannot possibly deal with that, as there are two or more different tilts 
+on the page. A solution would be to scan a stack of empty Braille cell grids and make sure that the 
+segmentation results are good for each and every one of the pages by making sure that the green rectangles
+line up with the cells at the top, bottom, left and right cells of every page before writing anything on them. 
+That way, you would be positive that the pages are in a useable state before investing considerable time 
+writing on them. You might want to set the BrailleReader 'Brightness' setting to zero when checking your 
+blank notebook page segmentation, so that you could easily see the empty Braille cell lines. 
+3- Try to increase the value of 'Braille Dot Detection Multiplier'. If the value of 'Braille Dot Detection Multiplier'
+is too low, then you will see false positives (i.e., some subcells that really do not contain any Braille dots 
+will meet the threshold for dot detection, as any slight smudge on the page could fall below it). Do not overdo it,
+however, as you do not want the threshold to be so high that some of your dots are not picked up by the code.
+4- Try to increase the brightness value to deal with smudges left over from erasing pencil marks on the page.
 
 <h3>BRAILLE JSON FILES</h3>
 Three Braille JSON files are automatically generated by the code should they be absent 

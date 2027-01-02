@@ -16,4 +16,4 @@
 	{\*\cs9\additive\f0\scaps \sbasedon3 Small Caps Character Style;}
 	{\*\cs10\additive\f2 \sbasedon3 Monospace Character Style;}
 }
-\plain\fs24\widowctrl\hyphauto\ftnbj
+\plain\fs24\widowctrl\hyphauto\ftnbj 

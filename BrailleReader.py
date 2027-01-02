@@ -318,15 +318,17 @@ def get_point_new_coordinates_after_rotation(x, y, cols, rows, angle_degrees):
 
     #1. Generate the original rotation matrix around the true center, 
     #where clockwise rotations have a negative angle in mathematics
+    
     M = cv2.getRotationMatrix2D(((cols-1)/2.0, (rows-1)/2.0), angle_degrees, 1.0)
+    
     #The new coordinates are obtained by matrix multiplication of the 
     #rotation matrix M by [[x], [y], [1]] with a shape (3, 1), according 
     #to the following link: https://docs.opencv.org/2.4.13.7/doc/tutorials/imgproc/imgtrans/warp_affine.html.
     new_coordinates = np.matmul(M, np.array([x, y, 1]).reshape((3, 1)))
 
-    # #The "x" and "y" coordinates are obtained by accessing the indices 
-    # #zero and one of the [2x1] matrix "new_coordinates", respectively,
-    # #followed by accessing the matrix element (last "[0]").
+    #The "x" and "y" coordinates are obtained by accessing the indices 
+    #zero and one of the [2x1] matrix "new_coordinates", respectively,
+    #followed by accessing the matrix element (last "[0]").
     return round(new_coordinates[0][0]), round(new_coordinates[1][0])
 
 #The function "rotate_image()" will rotate the "img"
@@ -480,12 +482,12 @@ def segment_scan(scan_image,
     is_A4_format_selected,
     page_numbers_font):
 
-    #The left "x" coordinate of the first cell of the Braill cell grid is calculated by 
+    #The left "x" coordinate of the first cell of the Braille cell grid is calculated by 
     #subtracting half the black square dimension (corrected for scan dpi resolution
     #and print scaling) from the center "x" coordinate of the left black square.
     left_x_first_cell = round(x_center_left_square - 
         (black_square_side_dimension_in_template * scan_dpi_correction_factor * print_scaling_factor)/2)
-    #The top "y" coordinate of the first cell of the Braill cell grid is calculated by 
+    #The top "y" coordinate of the first cell of the Braille cell grid is calculated by 
     #adding the value of "vertical_pixel_distance_between_center_of_the_black_squares_and_top_of_grid_template",
     #(corrected for scan dpi resolution and print scaling) to the center "y" coordinate of the left black square.
     top_y_first_cell = round(y_center_left_square + 
@@ -498,16 +500,20 @@ def segment_scan(scan_image,
     corrected_braille_cell_width = round(braille_cell_width * scan_dpi_correction_factor * print_scaling_factor)
     corrected_braille_cell_height = round(braille_cell_height * scan_dpi_correction_factor * print_scaling_factor)
     
-    corrected_braille_cell_width_width_horizontal_spacer =  round((braille_cell_width + horizontal_spacer_between_braille_cells) * scan_dpi_correction_factor * print_scaling_factor)
-    corrected_braille_cell_height_with_vertical_spacer = round((braille_cell_height + vertical_spacer_between_braille_cells) * scan_dpi_correction_factor * print_scaling_factor)
+    #The values of "corrected_braille_cell_width_width_horizontal_spacer" and "corrected_braille_cell_height_with_vertical_spacer"
+    #represent the corrected width and height of the Braille cells when including the horizontal and vertical spacers between cells,
+    #respectively. These need to remain in a floating point format (not rounded), as they will be used to precisely calculate 
+    #the segmentation coordinates from the top-left coordinate of the Braille cell grid.
+    corrected_braille_cell_width_width_horizontal_spacer = ((braille_cell_width + horizontal_spacer_between_braille_cells) * scan_dpi_correction_factor * print_scaling_factor)
+    corrected_braille_cell_height_with_vertical_spacer = ((braille_cell_height + vertical_spacer_between_braille_cells) * scan_dpi_correction_factor * print_scaling_factor)
     
     #The function "get_number_of_braille_cells_in_grid_width_and_height()" will return 
     #the number of Braille cells in each row of the grid, and the number of Braille cells 
     #in each column of the grid, which depends on whether the pages were printed in US Letter 
     #or A4 format.
-    number_of_braille_cells_per_grid_row, number_of_braille_cells_per_grid_column = get_number_of_braille_cells_in_grid_width_and_height(is_A4_format_selected, page_numbers_font)
+    number_of_braille_cells_per_grid_row, number_of_braille_cells_per_grid_column = get_number_of_braille_cells_in_grid_width_and_height(is_A4_format_selected)
     
-    #The following nested "for" loops will loop over each row of the Braill cell grid (outer "i" loop)
+    #The following nested "for" loops will loop over each row of the Braille cell grid (outer "i" loop)
     #and then over each cell (columns) of each of these rows (inner "j" loop) and populate the nested 
     #list of cell segmentation coordinates "list_of_x_y_cell_segmentation_coordinates". 
 
@@ -542,41 +548,53 @@ def segment_scan(scan_image,
         #inner "for" loop.
         list_of_x_y_cell_segmentation_coordinates.append([])
         for j in range(number_of_braille_cells_per_grid_row):
-            left_x = current_x
-            top_y = current_y
+                       
+            #The left "x" coordinate of the current braille cell is calculated by 
+            #adding the product of the cell index "j" in the current row by the 
+            #floating point (not rounded) value of the width of the Braille
+            #cell, including the horizontal spacer between cells, which has 
+            #been corrected for the printing scaling factor ("print_scaling_factor")
+            #and the scan resolution correction factor ("scan_dpi_correction_factor").
+            left_x = round(left_x_first_cell + j*corrected_braille_cell_width_width_horizontal_spacer)
             #The right "x" coordinate of the slice area is calculated by 
             #adding the corrected width of the Braille cell to its left 
             #"x" coordinate.
             right_x = left_x + corrected_braille_cell_width
+            
+            #The top "y" coordinate of the current braille cell is calculated by 
+            #adding the product of the cell index "i" in the current column by the 
+            #floating point (not rounded) value of the height of the Braille
+            #cell, including the vertical spacer between cells, which has 
+            #been corrected for the printing scaling factor ("print_scaling_factor")
+            #and the scan resolution correction factor ("scan_dpi_correction_factor").
+            top_y = round(top_y_first_cell + i*corrected_braille_cell_height_with_vertical_spacer)
             #The bottom "y" coordinate of the slice area is calculated by 
             #adding the corrected height of the Braille cell to its top 
             #"y" coordinate.
             bottom_y = top_y + corrected_braille_cell_height
-            #The top-left and bottom-right "x, y" coordinate tuple list 
-            #is appended to the current scan (first "[-1]") of the 
-            #current row (second "[-1]") of the nested list 
-            #"list_of_x_y_cell_segmentation_coordinates".
+            
+            #The current top-left and bottom-right corners of the 
+            #current Braille cell are appended at the end of the 
+            #sublist corresponding to the current row of Braille cells.
             list_of_x_y_cell_segmentation_coordinates[-1].append(
             [(left_x, top_y), (right_x, bottom_y)])
+
             #If the current cell isn't the last one in the current row of the Braille cell grid and it also 
             #isn't the last column in the grid, meaning that there are remaining Braille cells
             #to be processed on the current row, then the "current_x" value will be incremented by 
             #the value of "corrected_cell_dimension" and the cumulative with cell index will be 
             #incremented by one to move on to the next cell to the right.
             if (cumulative_width_cell_index < number_of_braille_cells_per_grid_row - 1):
-               current_x += corrected_braille_cell_width_width_horizontal_spacer
                cumulative_width_cell_index += 1
             #Otherwise, the code will increment the value of "current_y" by the value of 
             #"corrected_cell_dimension" and the cumulative height cell index will be 
             #incremented by one, provided that the current row isn't the last one in 
-            #the Braill cell grid nor the pixel art canvas, in which case the value of 
+            #the Braille cell grid nor the pixel art canvas, in which case the value of 
             #"list_of_x_y_cell_segmentation_coordinates" will be returned instead,
             #as there are no more rows to be processed on this scan.
             else:
                 if (cumulative_height_cell_index == number_of_braille_cells_per_grid_column - 1):
                     return list_of_x_y_cell_segmentation_coordinates 
-
-                current_y += corrected_braille_cell_height_with_vertical_spacer
                 cumulative_height_cell_index += 1
                 break
 
@@ -601,7 +619,7 @@ def find_squares_and_segment_scan(
     contrast_level,
     paper_color_filter_threshold,
     is_A4_format_selected,
-    page_numbers_font):
+    page_numbers_font):       
 
     #The function "find_black_squares()" will locate the coordinates 
     #of the black squares at the upper corners of the pages and calculate 
@@ -638,14 +656,14 @@ def find_squares_and_segment_scan(
         #to "False".
         spatial_mask_margins_of_page[slice_center_of_page] = False
 
-        #A new array filled with light gray pixels ("rgb(222, 222, 222)")
+        #A new array filled with light gray pixels ("rgb(200, 200, 200)")
         #will be used to replace all pixels found in the excluded margin 
         #of the unrotated image with light gray pixels that will not interfere 
         #with the detection of the black squares, as the grayscale threshold 
-        #for the detection of the black squares is 100 (vs 222). This way,
+        #for the detection of the black squares is 100 (vs 200). This way,
         #the user will know whether the image was rotated, and which pixels 
         #in the excluded border were lost.
-        light_gray_array = np.full_like(scan_image, [222])
+        light_gray_array = np.full_like(scan_image, [200])
         #The "scan_image" is sliced to replace the margins by 
         #the corresponding pixels in the light gray array.
         scan_image[spatial_mask_margins_of_page] = light_gray_array[spatial_mask_margins_of_page]
@@ -654,7 +672,7 @@ def find_squares_and_segment_scan(
         #numpy array using the "getRotationMatrix2D()" and 
         #"warpAffine()" OpenCV methods. 
         scan_image = rotate_image(scan_image, cols, rows, tilt_angle_degrees)
-
+        
         #The function "find_black_squares()" will locate the coordinates 
         #of the black squares at the upper corners of the pages and calculate 
         #the tilt angle and printing rescaling in order to properly segment 
@@ -803,17 +821,29 @@ def find_squares_and_segment_scan(
 def get_braille_subcell_average_grayscale_values(scan_image, list_of_x_y_cell_segmentation_coordinates):
     
     list_of_braille_subcell_average_grayscale_values = []
-    number_of_subcells = 0
+    #Cycle through all of the rows of Braille cells in outer loop.
     for row in list_of_x_y_cell_segmentation_coordinates:
         list_of_braille_subcell_average_grayscale_values.append([])
+        #Cycle through all of the Brille cells on any given row in the inner loop.
         for braille_cell in row:
+            #The central "x" coordinate of the Braille cell is calculated by adding 
+            #half the cell width ("(braille_cell[1][0] - braille_cell[0][0])/2") to the 
+            #left "x" coordinate of the Braille cell.
             
+            #The "[1]" in "braille_cell[1][0]" means the bottom-right "x,y" coordinates
+            #of the Braille cell, whille the "[0]" designates the right "x" coordinate.
             middle_x = round(braille_cell[0][0] + (braille_cell[1][0] - braille_cell[0][0])/2)
         
+            #The Braille cell needs to be divided into thirds on the vertical axis,
+            #as there are three rows of two subcells (14, 25, and 36).
             third_of_cell_height = (braille_cell[1][1] - braille_cell[0][1])/3
-            
+            #The "y" coordinate of the first horizontal Braille cell divider 
+            #is calculated by adding a third of the cell's height to the top 
+            #"y" coordinate of the Braille cell.            
             first_horizontal_divider_y = round(braille_cell[0][1] + third_of_cell_height)
-            
+            #The "y" coordinate of the first horizontal Braille cell divider 
+            #is calculated by adding two thirds of the cell's height to the top 
+            #"y" coordinate of the Braille cell.
             second_horizontal_divider_y = round(braille_cell[0][1] + 2 * third_of_cell_height)
         
             #The slice coordinates for the pixels for each 
@@ -851,20 +881,21 @@ def get_braille_subcell_average_grayscale_values(scan_image, list_of_x_y_cell_se
             
             list_of_slices = [slice_dot_1, slice_dot_2, slice_dot_3, slice_dot_4, slice_dot_5, slice_dot_6]
             
+            #A new sublist is appended to the current row at index "-1" of 
+            #"list_of_braille_subcell_average_grayscale_values" for the 
+            #current Braille cell's six subcell average grayscale values.
             list_of_braille_subcell_average_grayscale_values[-1].append([])
             
-            minimum = 255
-            maximum = 0
-            
+            #Each subcell of the Braille cell (corresponding to the location 
+            #of the dots 1, 2, 3, 4, 5, and 6 in that sequence) will be sliced 
+            #using the corresponding "np.s_" object and the average grayscale
+            #value for all pixels within that slice will be appended to the 
+            #current Braille cell at the index "[-1][-1]" of 
+            #"list_of_braille_subcell_average_grayscale_values", with 
+            #the first "[-1]" designating the current row of Braille cells 
+            #and the second "[-1]" indicating the current Braille cell on that row.
             for slice in list_of_slices:
                 subcell_average_grayscale_value = np.average(scan_image[slice])
-                
-                if subcell_average_grayscale_value < minimum:
-                    minimum = subcell_average_grayscale_value
-                if subcell_average_grayscale_value > maximum:
-                    maximum = subcell_average_grayscale_value
-                number_of_subcells += 1
-                
                 list_of_braille_subcell_average_grayscale_values[-1][-1].append(subcell_average_grayscale_value)
     
     return list_of_braille_subcell_average_grayscale_values
@@ -891,7 +922,7 @@ def handle_braille_capitalization_symbols(ocr_string, uppercase_prefix_braille_c
              + letter_after_capitalization_symbol)
         elif capitalization_symbol_match_indices[i] < len(ocr_string)-2:
             ocr_string = (ocr_string[:capitalization_symbol_match_indices[i]]
-            + letter_after_capitalization_symbol + ocr_string[capitalization_symbol_match_indices[i] + 2:])     
+            + letter_after_capitalization_symbol + ocr_string[capitalization_symbol_match_indices[i] + 2:])
     return ocr_string
 
 
@@ -1152,7 +1183,9 @@ def process_braille_typeform_indicators(
                     capitalized_string + ocr_string[index_capitalization_terminator+terminator_length:])
                     terminator_found = True
                     break
-
+        #If the match isn't the last occurence of the word capitalization indicator, 
+        #then the "for" loop below will loop from the character right after the indicator 
+        #until the next word capitalization indicator.
         else:
             for k in range(capitalization_word_match_indices[i]+2, capitalization_word_match_indices[i+1]):
                 #If the terminator is either a non alphabetic symbol or an empty Braille cell ("u"\u2800""),
@@ -1280,6 +1313,9 @@ def process_braille_typeform_indicators(
                     italicized_string + ocr_string[index_italics_terminator+terminator_length:])
                     terminator_found = True
                     break
+        #If the match isn't the last occurence of the word italics indicator, 
+        #then the "for" loop below will loop from the character right after the indicator 
+        #until the next word italics indicator.
         else:
             for k in range(italics_word_match_indices[i]+2, italics_word_match_indices[i+1]):
                 if ocr_string[k] == u"\u2800":
@@ -1418,6 +1454,9 @@ def process_braille_typeform_indicators(
                     bold_string + ocr_string[index_bold_terminator+terminator_length:])
                     terminator_found = True
                     break
+        #If the match isn't the last occurence of the word bold indicator, 
+        #then the "for" loop below will loop from the character right after the indicator 
+        #until the next word bold indicator.
         else:
             for k in range(bold_word_match_indices[i]+2, bold_word_match_indices[i+1]):
                 if ocr_string[k] == u"\u2800":
@@ -1556,6 +1595,9 @@ def process_braille_typeform_indicators(
                     underline_string + ocr_string[index_underline_terminator+terminator_length:])
                     terminator_found = True
                     break
+        #If the match isn't the last occurence of the underline capitalization indicator, 
+        #then the "for" loop below will loop from the character right after the indicator 
+        #until the next underline capitalization indicator.
         else:
             for k in range(underline_word_match_indices[i]+2, underline_word_match_indices[i+1]):
                 if ocr_string[k] == u"\u2800":
@@ -1695,6 +1737,9 @@ def process_braille_typeform_indicators(
                     script_string + ocr_string[index_script_terminator+terminator_length:])
                     terminator_found = True
                     break
+        #If the match isn't the last occurence of the word script indicator, 
+        #then the "for" loop below will loop from the character right after the indicator 
+        #until the next word script indicator.
         else:
             for k in range(script_word_match_indices[i]+2, script_word_match_indices[i+1]):
                 if ocr_string[k] == u"\u2800":
@@ -1837,6 +1882,9 @@ def deal_with_numeric_indicators(
                     numeral_string + ocr_string[index_numeral_terminator:])
                     terminator_found = True
                     break
+        #If the match isn't the last occurence of the numeric symbol indicator, 
+        #then the "for" loop below will loop from the character right after the indicator 
+        #until the next numeric symbol indicator.
         else:
             for k in range(numeric_symbol_match_indices[i]+1, numeric_symbol_match_indices[i+1]):
                 if ocr_string[k] not in list_of_numeral_characters:
@@ -2166,6 +2214,24 @@ def get_braille_json_data(current_braille_mode):
     return braille_json_dictionary, language_string_lowercased
 
 
+#The function "get_list_average_and_standard_deviation()" will return 
+#the average and standard deviation for a list of numbers.
+def get_list_average_and_standard_deviation(list_of_numbers):
+
+    len_list_of_numbers = len(list_of_numbers)
+    list_average = sum(list_of_numbers)/len_list_of_numbers
+
+    sum_of_squares_of_difference_to_average = 0
+    for number in list_of_numbers:
+        sum_of_squares_of_difference_to_average += math.pow((number - list_average), 2)
+    
+    list_standard_deviation = math.sqrt(sum_of_squares_of_difference_to_average/len_list_of_numbers)
+    
+    return list_average, list_standard_deviation
+
+
+#The "perform_ocr_on_scans()" function will process the Braille writing
+#scans placed in the "Scans" folder and output a digitized file (RTF, TXT or code file).
 def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_dictionary):
     #===================================================================================
     #SEGMENTATION CODE
@@ -2280,7 +2346,12 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
                 OCR_text_file_name = OCR_text_file_name[5:].strip()
             elif len(OCR_text_file_name) >= 5 and OCR_text_file_name[:4].lower() == "back":
                 OCR_text_file_name = OCR_text_file_name[4:].strip()
-        
+        #If there are right-hand pages ("front_JPEG_file_names not in [None, []]")
+        #and there are left-hand pages ("back_JPEG_file_names not in [None, []]") and 
+        #there are more right-hand pages than left-hand pages, then the code will start 
+        #collating the pages from the first right-hand page, alternating between right-hand 
+        #and left-hand pages. A "try/except" statement is included in when dealing with 
+        #the left-hand pages, in case there are no more of these.
         if (front_JPEG_file_names not in [None, []] and back_JPEG_file_names not in [None, []] and
         len(front_JPEG_file_names) >= len(back_JPEG_file_names)):
             #The counter "back_page_index", initialized to -1 for 
@@ -2297,6 +2368,12 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
                     back_page_index -= 1
                 except IndexError:
                     pass
+        #If there are right-hand pages ("front_JPEG_file_names not in [None, []]")
+        #and there are left-hand pages ("back_JPEG_file_names not in [None, []]") and 
+        #there are less right-hand pages than left-hand pages, then the code will start 
+        #collating the pages from the first right-hand page, alternating between right-hand 
+        #and left-hand pages. A "try/except" statement is included in when dealing with 
+        #the right-hand pages, in case there are no more of these.
         elif (front_JPEG_file_names not in [None, []] and back_JPEG_file_names not in [None, []] and
         len(front_JPEG_file_names) < len(back_JPEG_file_names)):
             for i in range(len(back_JPEG_file_names)):
@@ -2306,6 +2383,8 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
                     pass
                 JPEG_file_names.append(back_JPEG_file_names[back_page_index])
                 back_page_index -= 1
+        #If there are only right-facing pages, then these will be appended in order 
+        #to the list "JPEG_file_names"
         elif front_JPEG_file_names not in [None, []] and back_JPEG_file_names in [None, []]:
             for i in range(len(front_JPEG_file_names)):
                 JPEG_file_names.append(front_JPEG_file_names[i])
@@ -2381,7 +2460,7 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
     black_squares_center_y_template,
     vertical_pixel_distance_between_center_of_the_black_squares_and_top_of_grid_template
     ) = get_black_square_measurements_in_template(template_pixel_width_at_300_dpi)
-    
+        
     #The image is loaded using the "cv2.imread" method.
     blank_grid_scan_image = cv2.imread(os.path.join(blank_grid_folder_path, blank_grid_JPEG_file_names[0]), flags=cv2.IMREAD_GRAYSCALE) 
     
@@ -2422,18 +2501,22 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
     #       etc.. ]]
     list_of_braille_subcell_average_grayscale_values = get_braille_subcell_average_grayscale_values(scan_image, list_of_x_y_cell_segmentation_coordinates)
     
+    #The "flattened_list_of_subcell_average_grayscale_values" list contains the 
+    #list of all subcell grayscale values, for all Braille cell of every row.
+    #It will be used to calculate the average empty subcell grayscale value. 
     flattened_list_of_subcell_average_grayscale_values = [
         subcell_grayscale_value for row in list_of_braille_subcell_average_grayscale_values 
         for braille_cell in row for subcell_grayscale_value in braille_cell
         ] 
-    average_blank_subcell_grayscale_value = sum(flattened_list_of_subcell_average_grayscale_values)/len(flattened_list_of_subcell_average_grayscale_values)
-
-    sum_of_squares_of_difference_to_average = 0
-    for current_subcell_average_grayscale_value in flattened_list_of_subcell_average_grayscale_values:
-        sum_of_squares_of_difference_to_average += math.pow((current_subcell_average_grayscale_value - average_blank_subcell_grayscale_value), 2)
-
-    standard_deviation_blank_subcell_grayscale_values = math.sqrt(sum_of_squares_of_difference_to_average/len(flattened_list_of_subcell_average_grayscale_values))
     
+    #The function "get_list_average_and_standard_deviation()" will return 
+    #the average and standard deviation for a list of numbers.
+    average_blank_subcell_grayscale_value, standard_deviation_blank_subcell_grayscale_values = (
+        get_list_average_and_standard_deviation(flattened_list_of_subcell_average_grayscale_values))
+    
+    #The grayscale threshold below which Braille dots are detected is calculated 
+    #by subtracting 'Braille Dot Detection Multiplier' times the standard deviation
+    #from the mean.
     grayscale_threshold_below_which_dots_are_detected = average_blank_subcell_grayscale_value - number_of_standard_deviations_for_detecting_dots * standard_deviation_blank_subcell_grayscale_values
     
     len_JPEG_file_names = len(JPEG_file_names)
@@ -2442,9 +2525,15 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
     #and rows in the console, to allow to properly format the text and dividers.
     columns, lines = get_terminal_dimensions()
     
-    print("\n" + textwrap.fill(f"- The average grayscale value in the subcells of the blank notebook page scan is: {round(average_blank_subcell_grayscale_value, 2)}", width = columns))
-    print(textwrap.fill(f"- The standard deviation of the distribution of subcell grayscale values is: {round(standard_deviation_blank_subcell_grayscale_values, 2)}", width = columns))
-    print("\n" + textwrap.fill(f"Therefore, any subcells in the scans of your written pages that have grayscale values darker (lower) than {round(grayscale_threshold_below_which_dots_are_detected, 2)} will be registered as Braille dots.", width = columns))
+    print("\n" + "=" * columns)
+    print(textwrap.fill("Distribution of the Braille empty subcell grayscale values of the blank notebook scan:", width = columns))
+    print("=" * columns)
+    print(textwrap.fill(f"- Average: {round(average_blank_subcell_grayscale_value, 2)}", width = columns))
+    print(textwrap.fill(f"- Standard Deviation: {round(standard_deviation_blank_subcell_grayscale_values, 2)}", width = columns))
+    print(textwrap.fill(f"- Provided that it is a normal distribution spanning 3 standard deviations on either side of the mean, the grayscale values for the blank notebook pages should span from: {round(average_blank_subcell_grayscale_value - 3*standard_deviation_blank_subcell_grayscale_values, 2)} to {round(average_blank_subcell_grayscale_value + 3*standard_deviation_blank_subcell_grayscale_values, 2)}", width = columns))
+    
+    print("\n" + textwrap.fill(f"Therefore, any subcells in the scans of your written pages that have grayscale values darker (lower) than {round(grayscale_threshold_below_which_dots_are_detected, 2)} will be registered as Braille dots (which corresponds to the average minus 'Braille Dot Detection Multiplier' times the standard deviation).", width = columns))
+    print("=" * columns)
     
     print("\n\n" + textwrap.fill(f"Currently processing a total of {len_JPEG_file_names} JPEG scan{'s' * (len_JPEG_file_names > 1)}:", width = columns))
     print("")
@@ -2452,6 +2541,14 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
     #The variable "complete_string_of_braille_characters" will store the string of 
     #Braille characters from the OCR step for all JPEG scans found in the "Scans" folder.    
     complete_string_of_braille_characters = ""
+    #The list "list_of_braille_subcell_average_grayscale_values_below_threshold"
+    #will hold the average grayscale value for all pixels in every subcell that 
+    #fell below the threshold for Braille dot detection. It will be used to calculate 
+    #the average and standard deviation of the distribution of grayscale values that 
+    #met the condition for Braille dot detection, which will help the user in selecting 
+    #a value for 'Braille Dot Detection Multiplier'.
+    list_of_braille_subcell_average_grayscale_values_below_threshold = []
+    
     #Each JPEG scan within the "Scans" folder is submitted to segmentation 
     #and the detected Braille characters will be appended to the string 
     #"complete_string_of_braille_characters". 
@@ -2498,6 +2595,18 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
             #       etc.. ]]
             list_of_braille_subcell_average_grayscale_values = get_braille_subcell_average_grayscale_values(scan_image, list_of_x_y_cell_segmentation_coordinates)
 
+            #Every subcell of every Braille cell of every row will be screened 
+            #to see if that subcell's grayscale value falls below the threshold 
+            #for Braille dot detection. As the subcell grayscale values were 
+            #added in the same order in which Braille dots are labeled (1, 2, 3 
+            #in the left column and then 4, 5, and 6 in the right column) then 
+            #the Braille character may be designated by a string of Braille 
+            #dots corresponding to the subcell index plus one (as the "j" 
+            #index is zero-indexed). The "braille_cell_dot_string" string
+            #will be used to get the actual Braille character corresponding 
+            #to that Braille cell by accessing the dictionary of Braille cell 
+            #dot strings  keys to unicode Braille character values 
+            #"dictionary_of_braille_cell_dot_string_keys_to_braille_character_values_for_all_64_characters".
             flattened_list_of_braille_character_dot_patterns_in_string_form = []
             for row in list_of_braille_subcell_average_grayscale_values:  
                 for braille_cell in row:
@@ -2508,6 +2617,17 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
                         #in that subcell at the dot number "j+1" (as the loop iterator "j" is zero-indexed).
                         if braille_cell[j] < grayscale_threshold_below_which_dots_are_detected:
                             braille_cell_dot_string += str(j+1)
+                            #The list "list_of_braille_subcell_average_grayscale_values_below_threshold"
+                            #will hold the average grayscale value for all pixels in every subcell that 
+                            #fell below the threshold for Braille dot detection. It will be used to calculate 
+                            #the average and standard deviation of the distribution of grayscale values that 
+                            #met the condition for Braille dot detection, which will help the user in selecting 
+                            #a value for 'Braille Dot Detection Multiplier'.
+                            list_of_braille_subcell_average_grayscale_values_below_threshold.append(braille_cell[j])
+                    #If no dots were detected in this Braille cell, then the value of 
+                    #"braille_cell_dot_string" would still be an empty string and 
+                    #the empty Braille cell placeholder string will be appended to 
+                    #the list instead.
                     if braille_cell_dot_string == "":
                         flattened_list_of_braille_character_dot_patterns_in_string_form.append(empty_braille_cell_placeholder_string)
                     else:
@@ -2520,9 +2640,42 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
                 
             bar()
     
+    #The list "list_of_braille_subcell_average_grayscale_values_below_threshold"
+    #will hold the average grayscale value for all pixels in every subcell that 
+    #fell below the threshold for Braille dot detection. It will be used to calculate 
+    #the average and standard deviation of the distribution of grayscale values that 
+    #met the condition for Braille dot detection, which will help the user in selecting 
+    #a value for 'Braille Dot Detection Multiplier'.
+    
+    #The function "get_list_average_and_standard_deviation()" will return 
+    #the average and standard deviation for a list of numbers.
+    (average_braille_subcell_grayscale_value_below_threshold, 
+    standard_deviation_braille_subcell_grayscale_value_below_threshold) = (
+        get_list_average_and_standard_deviation(list_of_braille_subcell_average_grayscale_values_below_threshold))
+    
     #The function "get_terminal_dimensions()" will return the number of columns 
     #and rows in the console, to allow to properly format the text and dividers.
     columns, lines = get_terminal_dimensions()
+    
+    print("\n" + "=" * columns)
+    print(textwrap.fill("Distribution of the grayscale values of the Braille subcells in which a Braille dot was detected:", width = columns))
+    print("=" * columns)
+    print(textwrap.fill(f"- Average: {round(average_braille_subcell_grayscale_value_below_threshold, 2)}", width = columns))
+    print(textwrap.fill(f"- Standard Deviation: {round(standard_deviation_braille_subcell_grayscale_value_below_threshold, 2)}", width = columns))
+    
+    #The darkest grayscale value of the distribution of grayscale values for the subcells in which 
+    #a Braille dot was detected is calculated by subtracting three standard deviations from the 
+    #average of that distribution.
+    darkest_grayscale_value = round(average_braille_subcell_grayscale_value_below_threshold - 3*standard_deviation_braille_subcell_grayscale_value_below_threshold, 2)
+    #The lightest grayscale value of the distribution of grayscale values for the subcells in which 
+    #a Braille dot was detected is calculated by adding three standard deviations from the 
+    #average of that distribution.
+    lightest_grayscale_value = round(average_braille_subcell_grayscale_value_below_threshold + 3*standard_deviation_braille_subcell_grayscale_value_below_threshold, 2)
+    
+    print(textwrap.fill(f"- Provided that it is a normal distribution spanning 3 standard deviations on either side of the mean, the grayscale values for detected Braille dot subcells should span from: {darkest_grayscale_value} to {lightest_grayscale_value}", width = columns))
+    
+    print("\n" + textwrap.fill(f"Therefore, the lightest (highest) grayscale value of the subcells that fell below the threshold would correspond to a 'Braille Dot Detection Multiplier' setting of {round((average_blank_subcell_grayscale_value - lightest_grayscale_value)/standard_deviation_blank_subcell_grayscale_values, 2)} blank notebook page standard deviations (current setting: {number_of_standard_deviations_for_detecting_dots}).", width = columns))
+    print("=" * columns)
     
     print("\n\n" + textwrap.fill(f"Done processing the scan data, now transcribing the Braille into print form.", width = columns))
     
@@ -2577,6 +2730,9 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
         #Otherwise its value will be casted to an integer in case it was a float value.
         else:
             number_of_spaces_for_tabs = round(number_of_spaces_for_tabs)
+    #This "else" statement will extract the Braille typeform indicators
+    #and RTF commands from the JSON files when in Grade I Braille Mode 
+    #or Extended Grade I Braille Mode.
     else:
         #If the current key "key_string" is absent from the Braille JSON dictionary,
         #then the code will exit the application while printing the "missing_key_string" 
@@ -2628,6 +2784,10 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
     #are stored in the list "braille_formatting_elements_list".
     braille_character_list_including_formatting_elements = [element[0] for element in braille_character_list] + braille_formatting_elements_list
     
+    #The set of duplicate character labels is obtained by casting the list 
+    #from the list comprehension that checks every element of 
+    #"braille_character_list_including_formatting_elements" for 
+    #elements of which the count exceeds one to a set.
     duplicate_braille_character_labels = set([element for element in braille_character_list_including_formatting_elements if braille_character_list_including_formatting_elements.count(element) > 1])
     
     if duplicate_braille_character_labels:
@@ -2670,7 +2830,8 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
             complete_string_of_braille_characters,
             current_braille_mode
         )
-         
+    #This "else" statement will run when the Grade I Braille Mode 
+    #or the Extended Grade I Braille Mode are selected.
     else:
         #The "transcribe_grade_I_braille()" function will transcribe the 
         #Braille characters into printed form and return the corresponding 
@@ -2786,6 +2947,14 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
         #Sequences of two or more successive spaces will be changed for a single space.
         complete_transcribed_string = re.sub(r"[' ']{2,}", " ", complete_transcribed_string)
 
+        #Any spaces before a line, paragraph, page or section break will be 
+        #removed, as you do not want any residual spaces before these.
+        for break_pattern in [r"\\line", r"\\par\\pard", r"\\page", r"\\sbkpage"]:
+            complete_transcribed_string = re.sub(r"[ ]*(" + break_pattern + r")", r"\1", complete_transcribed_string)
+
+    #If a file name was extracted from the first JPEG Braille scan,
+    #then it will be used to name the output file. Otherwise,
+    #the "OCR Text Document" will be used instead.
     if OCR_text_file_name:
         ocr_output_file_name = f"{OCR_text_file_name}.{ocr_output_file_format}" 
     else:
@@ -3096,7 +3265,7 @@ def get_black_square_measurements_in_template(template_pixel_width_at_300_dpi, )
 #the number of Braille cells in each row of the grid, and the number of Braille cells 
 #in each column of the grid, which depends on whether the pages were printed in US Letter 
 #or A4 format.
-def get_number_of_braille_cells_in_grid_width_and_height(is_A4_format_selected, page_numbers_font):
+def get_number_of_braille_cells_in_grid_width_and_height(is_A4_format_selected):
     if is_A4_format_selected:
         number_of_braille_cells_per_grid_row = 35
         number_of_braille_cells_per_grid_column = 30
@@ -3148,7 +3317,7 @@ def generate_notebook_page(
     #the number of Braille cells in each row of the grid, and the number of Braille cells 
     #in each column of the grid, which depends on whether the pages were printed in US Letter 
     #or A4 format.
-    number_of_braille_cells_per_grid_row, number_of_braille_cells_per_grid_column = get_number_of_braille_cells_in_grid_width_and_height(is_A4_format_selected, page_numbers_font)
+    number_of_braille_cells_per_grid_row, number_of_braille_cells_per_grid_column = get_number_of_braille_cells_in_grid_width_and_height(is_A4_format_selected)
     
     #If the notebook pages are meant to be printed in simplex mode 
     #("generate_notebook_pages_in_duplex_mode == False"), or if they 
@@ -3314,7 +3483,13 @@ def generate_notebook_page(
         grid_template_editable.text((page_number_outer_margin_x, page_number_middle_y),
         str(starting_page_number + current_page_index), fill=page_numbers_text_color_rgb_tuple_string, 
         font=page_numbers_font, font_size=page_numbers_font_size, anchor="rm")
-        
+    
+    #If the notebook pages are not generated in duplex mode or 
+    #if the current page is left-facing (the value of "current_page_index"
+    #is odd, as the index 0 corresponds to the page 1, which is right-facing),
+    #and if the "do_write_page_numbers" variable is set to "True", then the
+    #page numbers will be written with "lm" text anchoring in the lower left 
+    #corners of the pages.    
     elif do_write_page_numbers:
         
         page_number_outer_margin_x = quarter_inch_margin_pixels_at_300_dpi
@@ -4958,10 +5133,10 @@ def create_default_json_files(json_settings_file_path_name):
         "Scan Resolution in DPI" : 200,
 
         "_comment_2" : number_of_standard_deviations_for_detecting_dots_comment_string,
-        "Braille Dot Detection Multiplier" : 2.0,
+        "Braille Dot Detection Multiplier" : 20.0,
 
         "_comment_3" : brightness_level_comment_string,
-        "Brightness Level" : 0,
+        "Brightness Level" : 20,
 
         "_comment_4" : contrast_level_comment_string,
         "Contrast Level" : 1.0,
@@ -5092,11 +5267,12 @@ BrailleReader detects Braille dots drawn in any of the six square subcells of ev
 the blank notebook pages, which may be generated from the option (2) of the Main Menu. To do that,
 you must first scan an empty notebook page (it doesn't matter if it is an odd or even page, as long 
 as it was printed using the same settings as the remaining pages of your notebook, so that we are 
-comparing apples to apples). The code will then determine the average grayscale value (a value between 
-0 (black) and 255 (white)) of all the subcells found on the page. It helps to keep the fairly light 
-default line color of the Braille cells, such that your Braille dots stand out nicely against them.
-This way, when you draw a dot in a subcell, it will bring the average grayscale value of that subcell 
-to a much lower (darker) value, and will be more likely to be detected as a dot by the code.
+comparing apples to apples in terms of the darkness of the Braille cell lines and scan resolution). 
+The code will then determine the average grayscale value (a value between 0 (black) and 255 (white)) 
+of all the subcells found on the page. It helps to keep the fairly light default line color of the 
+Braille cells, such that your Braille dots stand out nicely against them. This way, when you draw a 
+dot in a subcell, it will bring the average grayscale value of that subcell to a much lower (darker) 
+value, and will be more likely to be detected as a dot by the code.
 
 You may tune the grayscale threshold below which a subcell is deemed to contain a Braille dot by 
 changing the value of the 'Braille Dot Detection Multiplier' in the option (2) of the Scans Processing
@@ -5107,6 +5283,12 @@ to be selected as Braille dots. However, selecting too large a value will result
 dots to fail to be detected, as they are too light to meet the cutoff threshold. You may need to 
 play a little bit with that depending on the darkness of your lines and Braille dots. Again, it 
 helps to have nice dark Braille dots and fairly faint lines, such that the dots stand out more.
+
+When using 0.7 mm HB mechanical pencil leads to write Braille dots with the default Braille cell 
+line color of rgb(225, 225, 225), a 'Braille Dot Detection Multiplier' setting of around 20
+gave me good OCR accuracy for pages scanned at 200 dpi with a normal scanner lightness setting.
+Also, the default BrailleReader brightness setting of 20 allowed to bleach out smudges on the 
+page from erasing pencil marks. 
 
 You will need to place the blank notebook page scan in the 'Blank Braille Cell Grid Scan' subfolder 
 of the 'Scans' folder, and place your Braille scans within the 'Scans' folder before performing OCR.
@@ -5130,6 +5312,51 @@ Should this area result in loss of meaningful information for you, you might pre
 notebook pages when printing (no smaller than 95% of the initial scale though, as the black squares 
 would then be located partially below the blue rectangles mentioned above) in order to increase the 
 size of the margins in the scaled down page.
+
+=========================================================================================================
+SCANNING THE BRAILLE PAGES
+=========================================================================================================
+When scanning in **duplex mode** (two-sided scans) or scanning pages that have writing only on one side, 
+no special measures need to be taken with respect to the JPEG file names, as long as they all share the 
+same base file name and only differ by the numbered suffix that will be added by the scanner 
+(e.g., 'my_text.jpg', 'my_text0001.jpg', etc.).
+
+However, when scanning pages on which you have written on both sides in **simplex mode** (one-sided scans),
+first scan the right-hand pages by specifying a file name that doesn't start with 'back' (more on that in 
+a bit). **Once the odd pages are scanned**, you would simply **recover the stack of pages without reordering
+it and scan the reverse pages with the same file name, but now preceded by 'back_'**. The code will 
+automatically collate the left- and right-hand pages in the right order when performing OCR predictions, 
+so you can just scan the recovered stack of pages as-is without reordering it. You will then need to 
+set the 'Auto Collate Mode' ON by pressing press 't' key while in the 'Scan Processing Settings Menu'.
+
+For example, your first scanned right-hand page file name would be 'my_text-.jpg' and your first scanned
+left-hand page (the back side of the last odd page) file name would be 'back_my_text-.jpg'.
+
+=========================================================================================================
+WHAT TO DO IN CASE OF POOR OCR ACCURACY
+=========================================================================================================
+If you observe a lot of gibberish on your RTF or TXT file containing the OCR results, you should check
+a few things:
+
+1- Check the segmentation results (green rectangles in the JPEG files created in the 'JPEG images with rectangles'
+subfolder of the 'Scans' folder). You might need to rescan a page if it wasn't segmented properly.
+2- It might seem a little excessive, however I have encountered printer problems whereby the page was 
+near-perfectly straight at the top of the page and then rather tilted in the bottom of the page, meaning 
+that the page printed unevenly (it became tilted in the middle of printing). The code locates the page 
+tilt based on the black squares in the top corners of the pages. If the page tilt changes mid-printing 
+for any reason, then the code cannot possibly deal with that, as there are two or more different tilts 
+on the page. A solution would be to scan a stack of empty Braille cell grids and make sure that the 
+segmentation results are good for each and every one of the pages by making sure that the green rectangles
+line up with the cells at the top, bottom, left and right cells of every page before writing anything on them. 
+That way, you would be positive that the pages are in a useable state before investing considerable time 
+writing on them. You might want to set the BrailleReader 'Brightness' setting to zero when checking your 
+blank notebook page segmentation, so that you could easily see the empty Braille cell lines. 
+3- Try to increase the value of 'Braille Dot Detection Multiplier'. If the value of 'Braille Dot Detection Multiplier'
+is too low, then you will see false positives (i.e., some subcells that really do not contain any Braille dots 
+will meet the threshold for dot detection, as any slight smudge on the page could fall below it). Do not overdo it,
+however, as you do not want the threshold to be so high that some of your dots are not picked up by the code.
+4- Try to increase the brightness value to deal with smudges left over from erasing pencil marks on the page.
+
 =========================================================================================================
 BRAILLE JSON FILES
 =========================================================================================================
@@ -5338,6 +5565,7 @@ Simply add the Braille form of '\qj ' after '\par' (e.g., '\par\qj Your Justifie
 from the next one on different pages, if possible. This is particularly useful for heading paragraphs, 
 so that they would appear on the same page as the following paragraph. For example: 
 '\par\qc\keepn Heading\par Next paragraph on the same page as the heading'.
+
 =========================================================================================================
 PROLOG FILE
 =========================================================================================================
@@ -6052,8 +6280,7 @@ specific requirements.
   You should also get your employer (if you work as a programmer) or school,
 if any, to sign a "copyright disclaimer" for the program, if necessary.
 For more information on this, and how to apply and follow the GNU AGPL, see
-<https://www.gnu.org/licenses/>.
-"""
+<https://www.gnu.org/licenses/>."""
         
         #Delete any mention of "README_STRING" or "LICENSE_STRING"
         #and "SOURCE_CODE_STRING" from "SOURCE_CODE_STRING", as you 
@@ -6380,15 +6607,17 @@ def get_point_new_coordinates_after_rotation(x, y, cols, rows, angle_degrees):
 
     #1. Generate the original rotation matrix around the true center, 
     #where clockwise rotations have a negative angle in mathematics
+    
     M = cv2.getRotationMatrix2D(((cols-1)/2.0, (rows-1)/2.0), angle_degrees, 1.0)
+    
     #The new coordinates are obtained by matrix multiplication of the 
     #rotation matrix M by [[x], [y], [1]] with a shape (3, 1), according 
     #to the following link: https://docs.opencv.org/2.4.13.7/doc/tutorials/imgproc/imgtrans/warp_affine.html.
     new_coordinates = np.matmul(M, np.array([x, y, 1]).reshape((3, 1)))
 
-    # #The "x" and "y" coordinates are obtained by accessing the indices 
-    # #zero and one of the [2x1] matrix "new_coordinates", respectively,
-    # #followed by accessing the matrix element (last "[0]").
+    #The "x" and "y" coordinates are obtained by accessing the indices 
+    #zero and one of the [2x1] matrix "new_coordinates", respectively,
+    #followed by accessing the matrix element (last "[0]").
     return round(new_coordinates[0][0]), round(new_coordinates[1][0])
 
 #The function "rotate_image()" will rotate the "img"
@@ -6542,12 +6771,12 @@ def segment_scan(scan_image,
     is_A4_format_selected,
     page_numbers_font):
 
-    #The left "x" coordinate of the first cell of the Braill cell grid is calculated by 
+    #The left "x" coordinate of the first cell of the Braille cell grid is calculated by 
     #subtracting half the black square dimension (corrected for scan dpi resolution
     #and print scaling) from the center "x" coordinate of the left black square.
     left_x_first_cell = round(x_center_left_square - 
         (black_square_side_dimension_in_template * scan_dpi_correction_factor * print_scaling_factor)/2)
-    #The top "y" coordinate of the first cell of the Braill cell grid is calculated by 
+    #The top "y" coordinate of the first cell of the Braille cell grid is calculated by 
     #adding the value of "vertical_pixel_distance_between_center_of_the_black_squares_and_top_of_grid_template",
     #(corrected for scan dpi resolution and print scaling) to the center "y" coordinate of the left black square.
     top_y_first_cell = round(y_center_left_square + 
@@ -6560,16 +6789,20 @@ def segment_scan(scan_image,
     corrected_braille_cell_width = round(braille_cell_width * scan_dpi_correction_factor * print_scaling_factor)
     corrected_braille_cell_height = round(braille_cell_height * scan_dpi_correction_factor * print_scaling_factor)
     
-    corrected_braille_cell_width_width_horizontal_spacer =  round((braille_cell_width + horizontal_spacer_between_braille_cells) * scan_dpi_correction_factor * print_scaling_factor)
-    corrected_braille_cell_height_with_vertical_spacer = round((braille_cell_height + vertical_spacer_between_braille_cells) * scan_dpi_correction_factor * print_scaling_factor)
+    #The values of "corrected_braille_cell_width_width_horizontal_spacer" and "corrected_braille_cell_height_with_vertical_spacer"
+    #represent the corrected width and height of the Braille cells when including the horizontal and vertical spacers between cells,
+    #respectively. These need to remain in a floating point format (not rounded), as they will be used to precisely calculate 
+    #the segmentation coordinates from the top-left coordinate of the Braille cell grid.
+    corrected_braille_cell_width_width_horizontal_spacer = ((braille_cell_width + horizontal_spacer_between_braille_cells) * scan_dpi_correction_factor * print_scaling_factor)
+    corrected_braille_cell_height_with_vertical_spacer = ((braille_cell_height + vertical_spacer_between_braille_cells) * scan_dpi_correction_factor * print_scaling_factor)
     
     #The function "get_number_of_braille_cells_in_grid_width_and_height()" will return 
     #the number of Braille cells in each row of the grid, and the number of Braille cells 
     #in each column of the grid, which depends on whether the pages were printed in US Letter 
     #or A4 format.
-    number_of_braille_cells_per_grid_row, number_of_braille_cells_per_grid_column = get_number_of_braille_cells_in_grid_width_and_height(is_A4_format_selected, page_numbers_font)
+    number_of_braille_cells_per_grid_row, number_of_braille_cells_per_grid_column = get_number_of_braille_cells_in_grid_width_and_height(is_A4_format_selected)
     
-    #The following nested "for" loops will loop over each row of the Braill cell grid (outer "i" loop)
+    #The following nested "for" loops will loop over each row of the Braille cell grid (outer "i" loop)
     #and then over each cell (columns) of each of these rows (inner "j" loop) and populate the nested 
     #list of cell segmentation coordinates "list_of_x_y_cell_segmentation_coordinates". 
 
@@ -6604,41 +6837,53 @@ def segment_scan(scan_image,
         #inner "for" loop.
         list_of_x_y_cell_segmentation_coordinates.append([])
         for j in range(number_of_braille_cells_per_grid_row):
-            left_x = current_x
-            top_y = current_y
+                       
+            #The left "x" coordinate of the current braille cell is calculated by 
+            #adding the product of the cell index "j" in the current row by the 
+            #floating point (not rounded) value of the width of the Braille
+            #cell, including the horizontal spacer between cells, which has 
+            #been corrected for the printing scaling factor ("print_scaling_factor")
+            #and the scan resolution correction factor ("scan_dpi_correction_factor").
+            left_x = round(left_x_first_cell + j*corrected_braille_cell_width_width_horizontal_spacer)
             #The right "x" coordinate of the slice area is calculated by 
             #adding the corrected width of the Braille cell to its left 
             #"x" coordinate.
             right_x = left_x + corrected_braille_cell_width
+            
+            #The top "y" coordinate of the current braille cell is calculated by 
+            #adding the product of the cell index "i" in the current column by the 
+            #floating point (not rounded) value of the height of the Braille
+            #cell, including the vertical spacer between cells, which has 
+            #been corrected for the printing scaling factor ("print_scaling_factor")
+            #and the scan resolution correction factor ("scan_dpi_correction_factor").
+            top_y = round(top_y_first_cell + i*corrected_braille_cell_height_with_vertical_spacer)
             #The bottom "y" coordinate of the slice area is calculated by 
             #adding the corrected height of the Braille cell to its top 
             #"y" coordinate.
             bottom_y = top_y + corrected_braille_cell_height
-            #The top-left and bottom-right "x, y" coordinate tuple list 
-            #is appended to the current scan (first "[-1]") of the 
-            #current row (second "[-1]") of the nested list 
-            #"list_of_x_y_cell_segmentation_coordinates".
+            
+            #The current top-left and bottom-right corners of the 
+            #current Braille cell are appended at the end of the 
+            #sublist corresponding to the current row of Braille cells.
             list_of_x_y_cell_segmentation_coordinates[-1].append(
             [(left_x, top_y), (right_x, bottom_y)])
+
             #If the current cell isn't the last one in the current row of the Braille cell grid and it also 
             #isn't the last column in the grid, meaning that there are remaining Braille cells
             #to be processed on the current row, then the "current_x" value will be incremented by 
             #the value of "corrected_cell_dimension" and the cumulative with cell index will be 
             #incremented by one to move on to the next cell to the right.
             if (cumulative_width_cell_index < number_of_braille_cells_per_grid_row - 1):
-               current_x += corrected_braille_cell_width_width_horizontal_spacer
                cumulative_width_cell_index += 1
             #Otherwise, the code will increment the value of "current_y" by the value of 
             #"corrected_cell_dimension" and the cumulative height cell index will be 
             #incremented by one, provided that the current row isn't the last one in 
-            #the Braill cell grid nor the pixel art canvas, in which case the value of 
+            #the Braille cell grid nor the pixel art canvas, in which case the value of 
             #"list_of_x_y_cell_segmentation_coordinates" will be returned instead,
             #as there are no more rows to be processed on this scan.
             else:
                 if (cumulative_height_cell_index == number_of_braille_cells_per_grid_column - 1):
                     return list_of_x_y_cell_segmentation_coordinates 
-
-                current_y += corrected_braille_cell_height_with_vertical_spacer
                 cumulative_height_cell_index += 1
                 break
 
@@ -6663,7 +6908,7 @@ def find_squares_and_segment_scan(
     contrast_level,
     paper_color_filter_threshold,
     is_A4_format_selected,
-    page_numbers_font):
+    page_numbers_font):       
 
     #The function "find_black_squares()" will locate the coordinates 
     #of the black squares at the upper corners of the pages and calculate 
@@ -6700,14 +6945,14 @@ def find_squares_and_segment_scan(
         #to "False".
         spatial_mask_margins_of_page[slice_center_of_page] = False
 
-        #A new array filled with light gray pixels ("rgb(222, 222, 222)")
+        #A new array filled with light gray pixels ("rgb(200, 200, 200)")
         #will be used to replace all pixels found in the excluded margin 
         #of the unrotated image with light gray pixels that will not interfere 
         #with the detection of the black squares, as the grayscale threshold 
-        #for the detection of the black squares is 100 (vs 222). This way,
+        #for the detection of the black squares is 100 (vs 200). This way,
         #the user will know whether the image was rotated, and which pixels 
         #in the excluded border were lost.
-        light_gray_array = np.full_like(scan_image, [222])
+        light_gray_array = np.full_like(scan_image, [200])
         #The "scan_image" is sliced to replace the margins by 
         #the corresponding pixels in the light gray array.
         scan_image[spatial_mask_margins_of_page] = light_gray_array[spatial_mask_margins_of_page]
@@ -6716,7 +6961,7 @@ def find_squares_and_segment_scan(
         #numpy array using the "getRotationMatrix2D()" and 
         #"warpAffine()" OpenCV methods. 
         scan_image = rotate_image(scan_image, cols, rows, tilt_angle_degrees)
-
+        
         #The function "find_black_squares()" will locate the coordinates 
         #of the black squares at the upper corners of the pages and calculate 
         #the tilt angle and printing rescaling in order to properly segment 
@@ -6865,17 +7110,29 @@ def find_squares_and_segment_scan(
 def get_braille_subcell_average_grayscale_values(scan_image, list_of_x_y_cell_segmentation_coordinates):
     
     list_of_braille_subcell_average_grayscale_values = []
-    number_of_subcells = 0
+    #Cycle through all of the rows of Braille cells in outer loop.
     for row in list_of_x_y_cell_segmentation_coordinates:
         list_of_braille_subcell_average_grayscale_values.append([])
+        #Cycle through all of the Brille cells on any given row in the inner loop.
         for braille_cell in row:
+            #The central "x" coordinate of the Braille cell is calculated by adding 
+            #half the cell width ("(braille_cell[1][0] - braille_cell[0][0])/2") to the 
+            #left "x" coordinate of the Braille cell.
             
+            #The "[1]" in "braille_cell[1][0]" means the bottom-right "x,y" coordinates
+            #of the Braille cell, whille the "[0]" designates the right "x" coordinate.
             middle_x = round(braille_cell[0][0] + (braille_cell[1][0] - braille_cell[0][0])/2)
         
+            #The Braille cell needs to be divided into thirds on the vertical axis,
+            #as there are three rows of two subcells (14, 25, and 36).
             third_of_cell_height = (braille_cell[1][1] - braille_cell[0][1])/3
-            
+            #The "y" coordinate of the first horizontal Braille cell divider 
+            #is calculated by adding a third of the cell's height to the top 
+            #"y" coordinate of the Braille cell.            
             first_horizontal_divider_y = round(braille_cell[0][1] + third_of_cell_height)
-            
+            #The "y" coordinate of the first horizontal Braille cell divider 
+            #is calculated by adding two thirds of the cell's height to the top 
+            #"y" coordinate of the Braille cell.
             second_horizontal_divider_y = round(braille_cell[0][1] + 2 * third_of_cell_height)
         
             #The slice coordinates for the pixels for each 
@@ -6913,20 +7170,21 @@ def get_braille_subcell_average_grayscale_values(scan_image, list_of_x_y_cell_se
             
             list_of_slices = [slice_dot_1, slice_dot_2, slice_dot_3, slice_dot_4, slice_dot_5, slice_dot_6]
             
+            #A new sublist is appended to the current row at index "-1" of 
+            #"list_of_braille_subcell_average_grayscale_values" for the 
+            #current Braille cell's six subcell average grayscale values.
             list_of_braille_subcell_average_grayscale_values[-1].append([])
             
-            minimum = 255
-            maximum = 0
-            
+            #Each subcell of the Braille cell (corresponding to the location 
+            #of the dots 1, 2, 3, 4, 5, and 6 in that sequence) will be sliced 
+            #using the corresponding "np.s_" object and the average grayscale
+            #value for all pixels within that slice will be appended to the 
+            #current Braille cell at the index "[-1][-1]" of 
+            #"list_of_braille_subcell_average_grayscale_values", with 
+            #the first "[-1]" designating the current row of Braille cells 
+            #and the second "[-1]" indicating the current Braille cell on that row.
             for slice in list_of_slices:
                 subcell_average_grayscale_value = np.average(scan_image[slice])
-                
-                if subcell_average_grayscale_value < minimum:
-                    minimum = subcell_average_grayscale_value
-                if subcell_average_grayscale_value > maximum:
-                    maximum = subcell_average_grayscale_value
-                number_of_subcells += 1
-                
                 list_of_braille_subcell_average_grayscale_values[-1][-1].append(subcell_average_grayscale_value)
     
     return list_of_braille_subcell_average_grayscale_values
@@ -6953,7 +7211,7 @@ def handle_braille_capitalization_symbols(ocr_string, uppercase_prefix_braille_c
              + letter_after_capitalization_symbol)
         elif capitalization_symbol_match_indices[i] < len(ocr_string)-2:
             ocr_string = (ocr_string[:capitalization_symbol_match_indices[i]]
-            + letter_after_capitalization_symbol + ocr_string[capitalization_symbol_match_indices[i] + 2:])     
+            + letter_after_capitalization_symbol + ocr_string[capitalization_symbol_match_indices[i] + 2:])
     return ocr_string
 
 
@@ -7214,7 +7472,9 @@ def process_braille_typeform_indicators(
                     capitalized_string + ocr_string[index_capitalization_terminator+terminator_length:])
                     terminator_found = True
                     break
-
+        #If the match isn't the last occurence of the word capitalization indicator, 
+        #then the "for" loop below will loop from the character right after the indicator 
+        #until the next word capitalization indicator.
         else:
             for k in range(capitalization_word_match_indices[i]+2, capitalization_word_match_indices[i+1]):
                 #If the terminator is either a non alphabetic symbol or an empty Braille cell ("u"\u2800""),
@@ -7342,6 +7602,9 @@ def process_braille_typeform_indicators(
                     italicized_string + ocr_string[index_italics_terminator+terminator_length:])
                     terminator_found = True
                     break
+        #If the match isn't the last occurence of the word italics indicator, 
+        #then the "for" loop below will loop from the character right after the indicator 
+        #until the next word italics indicator.
         else:
             for k in range(italics_word_match_indices[i]+2, italics_word_match_indices[i+1]):
                 if ocr_string[k] == u"\u2800":
@@ -7480,6 +7743,9 @@ def process_braille_typeform_indicators(
                     bold_string + ocr_string[index_bold_terminator+terminator_length:])
                     terminator_found = True
                     break
+        #If the match isn't the last occurence of the word bold indicator, 
+        #then the "for" loop below will loop from the character right after the indicator 
+        #until the next word bold indicator.
         else:
             for k in range(bold_word_match_indices[i]+2, bold_word_match_indices[i+1]):
                 if ocr_string[k] == u"\u2800":
@@ -7618,6 +7884,9 @@ def process_braille_typeform_indicators(
                     underline_string + ocr_string[index_underline_terminator+terminator_length:])
                     terminator_found = True
                     break
+        #If the match isn't the last occurence of the underline capitalization indicator, 
+        #then the "for" loop below will loop from the character right after the indicator 
+        #until the next underline capitalization indicator.
         else:
             for k in range(underline_word_match_indices[i]+2, underline_word_match_indices[i+1]):
                 if ocr_string[k] == u"\u2800":
@@ -7757,6 +8026,9 @@ def process_braille_typeform_indicators(
                     script_string + ocr_string[index_script_terminator+terminator_length:])
                     terminator_found = True
                     break
+        #If the match isn't the last occurence of the word script indicator, 
+        #then the "for" loop below will loop from the character right after the indicator 
+        #until the next word script indicator.
         else:
             for k in range(script_word_match_indices[i]+2, script_word_match_indices[i+1]):
                 if ocr_string[k] == u"\u2800":
@@ -7899,6 +8171,9 @@ def deal_with_numeric_indicators(
                     numeral_string + ocr_string[index_numeral_terminator:])
                     terminator_found = True
                     break
+        #If the match isn't the last occurence of the numeric symbol indicator, 
+        #then the "for" loop below will loop from the character right after the indicator 
+        #until the next numeric symbol indicator.
         else:
             for k in range(numeric_symbol_match_indices[i]+1, numeric_symbol_match_indices[i+1]):
                 if ocr_string[k] not in list_of_numeral_characters:
@@ -8228,6 +8503,24 @@ def get_braille_json_data(current_braille_mode):
     return braille_json_dictionary, language_string_lowercased
 
 
+#The function "get_list_average_and_standard_deviation()" will return 
+#the average and standard deviation for a list of numbers.
+def get_list_average_and_standard_deviation(list_of_numbers):
+
+    len_list_of_numbers = len(list_of_numbers)
+    list_average = sum(list_of_numbers)/len_list_of_numbers
+
+    sum_of_squares_of_difference_to_average = 0
+    for number in list_of_numbers:
+        sum_of_squares_of_difference_to_average += math.pow((number - list_average), 2)
+    
+    list_standard_deviation = math.sqrt(sum_of_squares_of_difference_to_average/len_list_of_numbers)
+    
+    return list_average, list_standard_deviation
+
+
+#The "perform_ocr_on_scans()" function will process the Braille writing
+#scans placed in the "Scans" folder and output a digitized file (RTF, TXT or code file).
 def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_dictionary):
     #===================================================================================
     #SEGMENTATION CODE
@@ -8342,7 +8635,12 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
                 OCR_text_file_name = OCR_text_file_name[5:].strip()
             elif len(OCR_text_file_name) >= 5 and OCR_text_file_name[:4].lower() == "back":
                 OCR_text_file_name = OCR_text_file_name[4:].strip()
-        
+        #If there are right-hand pages ("front_JPEG_file_names not in [None, []]")
+        #and there are left-hand pages ("back_JPEG_file_names not in [None, []]") and 
+        #there are more right-hand pages than left-hand pages, then the code will start 
+        #collating the pages from the first right-hand page, alternating between right-hand 
+        #and left-hand pages. A "try/except" statement is included in when dealing with 
+        #the left-hand pages, in case there are no more of these.
         if (front_JPEG_file_names not in [None, []] and back_JPEG_file_names not in [None, []] and
         len(front_JPEG_file_names) >= len(back_JPEG_file_names)):
             #The counter "back_page_index", initialized to -1 for 
@@ -8359,6 +8657,12 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
                     back_page_index -= 1
                 except IndexError:
                     pass
+        #If there are right-hand pages ("front_JPEG_file_names not in [None, []]")
+        #and there are left-hand pages ("back_JPEG_file_names not in [None, []]") and 
+        #there are less right-hand pages than left-hand pages, then the code will start 
+        #collating the pages from the first right-hand page, alternating between right-hand 
+        #and left-hand pages. A "try/except" statement is included in when dealing with 
+        #the right-hand pages, in case there are no more of these.
         elif (front_JPEG_file_names not in [None, []] and back_JPEG_file_names not in [None, []] and
         len(front_JPEG_file_names) < len(back_JPEG_file_names)):
             for i in range(len(back_JPEG_file_names)):
@@ -8368,6 +8672,8 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
                     pass
                 JPEG_file_names.append(back_JPEG_file_names[back_page_index])
                 back_page_index -= 1
+        #If there are only right-facing pages, then these will be appended in order 
+        #to the list "JPEG_file_names"
         elif front_JPEG_file_names not in [None, []] and back_JPEG_file_names in [None, []]:
             for i in range(len(front_JPEG_file_names)):
                 JPEG_file_names.append(front_JPEG_file_names[i])
@@ -8443,7 +8749,7 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
     black_squares_center_y_template,
     vertical_pixel_distance_between_center_of_the_black_squares_and_top_of_grid_template
     ) = get_black_square_measurements_in_template(template_pixel_width_at_300_dpi)
-    
+        
     #The image is loaded using the "cv2.imread" method.
     blank_grid_scan_image = cv2.imread(os.path.join(blank_grid_folder_path, blank_grid_JPEG_file_names[0]), flags=cv2.IMREAD_GRAYSCALE) 
     
@@ -8484,18 +8790,22 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
     #       etc.. ]]
     list_of_braille_subcell_average_grayscale_values = get_braille_subcell_average_grayscale_values(scan_image, list_of_x_y_cell_segmentation_coordinates)
     
+    #The "flattened_list_of_subcell_average_grayscale_values" list contains the 
+    #list of all subcell grayscale values, for all Braille cell of every row.
+    #It will be used to calculate the average empty subcell grayscale value. 
     flattened_list_of_subcell_average_grayscale_values = [
         subcell_grayscale_value for row in list_of_braille_subcell_average_grayscale_values 
         for braille_cell in row for subcell_grayscale_value in braille_cell
         ] 
-    average_blank_subcell_grayscale_value = sum(flattened_list_of_subcell_average_grayscale_values)/len(flattened_list_of_subcell_average_grayscale_values)
-
-    sum_of_squares_of_difference_to_average = 0
-    for current_subcell_average_grayscale_value in flattened_list_of_subcell_average_grayscale_values:
-        sum_of_squares_of_difference_to_average += math.pow((current_subcell_average_grayscale_value - average_blank_subcell_grayscale_value), 2)
-
-    standard_deviation_blank_subcell_grayscale_values = math.sqrt(sum_of_squares_of_difference_to_average/len(flattened_list_of_subcell_average_grayscale_values))
     
+    #The function "get_list_average_and_standard_deviation()" will return 
+    #the average and standard deviation for a list of numbers.
+    average_blank_subcell_grayscale_value, standard_deviation_blank_subcell_grayscale_values = (
+        get_list_average_and_standard_deviation(flattened_list_of_subcell_average_grayscale_values))
+    
+    #The grayscale threshold below which Braille dots are detected is calculated 
+    #by subtracting 'Braille Dot Detection Multiplier' times the standard deviation
+    #from the mean.
     grayscale_threshold_below_which_dots_are_detected = average_blank_subcell_grayscale_value - number_of_standard_deviations_for_detecting_dots * standard_deviation_blank_subcell_grayscale_values
     
     len_JPEG_file_names = len(JPEG_file_names)
@@ -8504,9 +8814,15 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
     #and rows in the console, to allow to properly format the text and dividers.
     columns, lines = get_terminal_dimensions()
     
-    print("\n" + textwrap.fill(f"- The average grayscale value in the subcells of the blank notebook page scan is: {round(average_blank_subcell_grayscale_value, 2)}", width = columns))
-    print(textwrap.fill(f"- The standard deviation of the distribution of subcell grayscale values is: {round(standard_deviation_blank_subcell_grayscale_values, 2)}", width = columns))
-    print("\n" + textwrap.fill(f"Therefore, any subcells in the scans of your written pages that have grayscale values darker (lower) than {round(grayscale_threshold_below_which_dots_are_detected, 2)} will be registered as Braille dots.", width = columns))
+    print("\n" + "=" * columns)
+    print(textwrap.fill("Distribution of the Braille empty subcell grayscale values of the blank notebook scan:", width = columns))
+    print("=" * columns)
+    print(textwrap.fill(f"- Average: {round(average_blank_subcell_grayscale_value, 2)}", width = columns))
+    print(textwrap.fill(f"- Standard Deviation: {round(standard_deviation_blank_subcell_grayscale_values, 2)}", width = columns))
+    print(textwrap.fill(f"- Provided that it is a normal distribution spanning 3 standard deviations on either side of the mean, the grayscale values for the blank notebook pages should span from: {round(average_blank_subcell_grayscale_value - 3*standard_deviation_blank_subcell_grayscale_values, 2)} to {round(average_blank_subcell_grayscale_value + 3*standard_deviation_blank_subcell_grayscale_values, 2)}", width = columns))
+    
+    print("\n" + textwrap.fill(f"Therefore, any subcells in the scans of your written pages that have grayscale values darker (lower) than {round(grayscale_threshold_below_which_dots_are_detected, 2)} will be registered as Braille dots (which corresponds to the average minus 'Braille Dot Detection Multiplier' times the standard deviation).", width = columns))
+    print("=" * columns)
     
     print("\n\n" + textwrap.fill(f"Currently processing a total of {len_JPEG_file_names} JPEG scan{'s' * (len_JPEG_file_names > 1)}:", width = columns))
     print("")
@@ -8514,6 +8830,14 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
     #The variable "complete_string_of_braille_characters" will store the string of 
     #Braille characters from the OCR step for all JPEG scans found in the "Scans" folder.    
     complete_string_of_braille_characters = ""
+    #The list "list_of_braille_subcell_average_grayscale_values_below_threshold"
+    #will hold the average grayscale value for all pixels in every subcell that 
+    #fell below the threshold for Braille dot detection. It will be used to calculate 
+    #the average and standard deviation of the distribution of grayscale values that 
+    #met the condition for Braille dot detection, which will help the user in selecting 
+    #a value for 'Braille Dot Detection Multiplier'.
+    list_of_braille_subcell_average_grayscale_values_below_threshold = []
+    
     #Each JPEG scan within the "Scans" folder is submitted to segmentation 
     #and the detected Braille characters will be appended to the string 
     #"complete_string_of_braille_characters". 
@@ -8560,6 +8884,18 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
             #       etc.. ]]
             list_of_braille_subcell_average_grayscale_values = get_braille_subcell_average_grayscale_values(scan_image, list_of_x_y_cell_segmentation_coordinates)
 
+            #Every subcell of every Braille cell of every row will be screened 
+            #to see if that subcell's grayscale value falls below the threshold 
+            #for Braille dot detection. As the subcell grayscale values were 
+            #added in the same order in which Braille dots are labeled (1, 2, 3 
+            #in the left column and then 4, 5, and 6 in the right column) then 
+            #the Braille character may be designated by a string of Braille 
+            #dots corresponding to the subcell index plus one (as the "j" 
+            #index is zero-indexed). The "braille_cell_dot_string" string
+            #will be used to get the actual Braille character corresponding 
+            #to that Braille cell by accessing the dictionary of Braille cell 
+            #dot strings  keys to unicode Braille character values 
+            #"dictionary_of_braille_cell_dot_string_keys_to_braille_character_values_for_all_64_characters".
             flattened_list_of_braille_character_dot_patterns_in_string_form = []
             for row in list_of_braille_subcell_average_grayscale_values:  
                 for braille_cell in row:
@@ -8570,6 +8906,17 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
                         #in that subcell at the dot number "j+1" (as the loop iterator "j" is zero-indexed).
                         if braille_cell[j] < grayscale_threshold_below_which_dots_are_detected:
                             braille_cell_dot_string += str(j+1)
+                            #The list "list_of_braille_subcell_average_grayscale_values_below_threshold"
+                            #will hold the average grayscale value for all pixels in every subcell that 
+                            #fell below the threshold for Braille dot detection. It will be used to calculate 
+                            #the average and standard deviation of the distribution of grayscale values that 
+                            #met the condition for Braille dot detection, which will help the user in selecting 
+                            #a value for 'Braille Dot Detection Multiplier'.
+                            list_of_braille_subcell_average_grayscale_values_below_threshold.append(braille_cell[j])
+                    #If no dots were detected in this Braille cell, then the value of 
+                    #"braille_cell_dot_string" would still be an empty string and 
+                    #the empty Braille cell placeholder string will be appended to 
+                    #the list instead.
                     if braille_cell_dot_string == "":
                         flattened_list_of_braille_character_dot_patterns_in_string_form.append(empty_braille_cell_placeholder_string)
                     else:
@@ -8582,9 +8929,42 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
                 
             bar()
     
+    #The list "list_of_braille_subcell_average_grayscale_values_below_threshold"
+    #will hold the average grayscale value for all pixels in every subcell that 
+    #fell below the threshold for Braille dot detection. It will be used to calculate 
+    #the average and standard deviation of the distribution of grayscale values that 
+    #met the condition for Braille dot detection, which will help the user in selecting 
+    #a value for 'Braille Dot Detection Multiplier'.
+    
+    #The function "get_list_average_and_standard_deviation()" will return 
+    #the average and standard deviation for a list of numbers.
+    (average_braille_subcell_grayscale_value_below_threshold, 
+    standard_deviation_braille_subcell_grayscale_value_below_threshold) = (
+        get_list_average_and_standard_deviation(list_of_braille_subcell_average_grayscale_values_below_threshold))
+    
     #The function "get_terminal_dimensions()" will return the number of columns 
     #and rows in the console, to allow to properly format the text and dividers.
     columns, lines = get_terminal_dimensions()
+    
+    print("\n" + "=" * columns)
+    print(textwrap.fill("Distribution of the grayscale values of the Braille subcells in which a Braille dot was detected:", width = columns))
+    print("=" * columns)
+    print(textwrap.fill(f"- Average: {round(average_braille_subcell_grayscale_value_below_threshold, 2)}", width = columns))
+    print(textwrap.fill(f"- Standard Deviation: {round(standard_deviation_braille_subcell_grayscale_value_below_threshold, 2)}", width = columns))
+    
+    #The darkest grayscale value of the distribution of grayscale values for the subcells in which 
+    #a Braille dot was detected is calculated by subtracting three standard deviations from the 
+    #average of that distribution.
+    darkest_grayscale_value = round(average_braille_subcell_grayscale_value_below_threshold - 3*standard_deviation_braille_subcell_grayscale_value_below_threshold, 2)
+    #The lightest grayscale value of the distribution of grayscale values for the subcells in which 
+    #a Braille dot was detected is calculated by adding three standard deviations from the 
+    #average of that distribution.
+    lightest_grayscale_value = round(average_braille_subcell_grayscale_value_below_threshold + 3*standard_deviation_braille_subcell_grayscale_value_below_threshold, 2)
+    
+    print(textwrap.fill(f"- Provided that it is a normal distribution spanning 3 standard deviations on either side of the mean, the grayscale values for detected Braille dot subcells should span from: {darkest_grayscale_value} to {lightest_grayscale_value}", width = columns))
+    
+    print("\n" + textwrap.fill(f"Therefore, the lightest (highest) grayscale value of the subcells that fell below the threshold would correspond to a 'Braille Dot Detection Multiplier' setting of {round((average_blank_subcell_grayscale_value - lightest_grayscale_value)/standard_deviation_blank_subcell_grayscale_values, 2)} blank notebook page standard deviations (current setting: {number_of_standard_deviations_for_detecting_dots}).", width = columns))
+    print("=" * columns)
     
     print("\n\n" + textwrap.fill(f"Done processing the scan data, now transcribing the Braille into print form.", width = columns))
     
@@ -8639,6 +9019,9 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
         #Otherwise its value will be casted to an integer in case it was a float value.
         else:
             number_of_spaces_for_tabs = round(number_of_spaces_for_tabs)
+    #This "else" statement will extract the Braille typeform indicators
+    #and RTF commands from the JSON files when in Grade I Braille Mode 
+    #or Extended Grade I Braille Mode.
     else:
         #If the current key "key_string" is absent from the Braille JSON dictionary,
         #then the code will exit the application while printing the "missing_key_string" 
@@ -8690,6 +9073,10 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
     #are stored in the list "braille_formatting_elements_list".
     braille_character_list_including_formatting_elements = [element[0] for element in braille_character_list] + braille_formatting_elements_list
     
+    #The set of duplicate character labels is obtained by casting the list 
+    #from the list comprehension that checks every element of 
+    #"braille_character_list_including_formatting_elements" for 
+    #elements of which the count exceeds one to a set.
     duplicate_braille_character_labels = set([element for element in braille_character_list_including_formatting_elements if braille_character_list_including_formatting_elements.count(element) > 1])
     
     if duplicate_braille_character_labels:
@@ -8732,7 +9119,8 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
             complete_string_of_braille_characters,
             current_braille_mode
         )
-         
+    #This "else" statement will run when the Grade I Braille Mode 
+    #or the Extended Grade I Braille Mode are selected.
     else:
         #The "transcribe_grade_I_braille()" function will transcribe the 
         #Braille characters into printed form and return the corresponding 
@@ -8848,6 +9236,14 @@ def perform_ocr_on_scans(json_settings_dictionary, json_default_settings_diction
         #Sequences of two or more successive spaces will be changed for a single space.
         complete_transcribed_string = re.sub(r"[' ']{2,}", " ", complete_transcribed_string)
 
+        #Any spaces before a line, paragraph, page or section break will be 
+        #removed, as you do not want any residual spaces before these.
+        for break_pattern in [r"\\line", r"\\par\\pard", r"\\page", r"\\sbkpage"]:
+            complete_transcribed_string = re.sub(r"[ ]*(" + break_pattern + r")", r"\1", complete_transcribed_string)
+
+    #If a file name was extracted from the first JPEG Braille scan,
+    #then it will be used to name the output file. Otherwise,
+    #the "OCR Text Document" will be used instead.
     if OCR_text_file_name:
         ocr_output_file_name = f"{OCR_text_file_name}.{ocr_output_file_format}" 
     else:
@@ -9158,7 +9554,7 @@ def get_black_square_measurements_in_template(template_pixel_width_at_300_dpi, )
 #the number of Braille cells in each row of the grid, and the number of Braille cells 
 #in each column of the grid, which depends on whether the pages were printed in US Letter 
 #or A4 format.
-def get_number_of_braille_cells_in_grid_width_and_height(is_A4_format_selected, page_numbers_font):
+def get_number_of_braille_cells_in_grid_width_and_height(is_A4_format_selected):
     if is_A4_format_selected:
         number_of_braille_cells_per_grid_row = 35
         number_of_braille_cells_per_grid_column = 30
@@ -9210,7 +9606,7 @@ def generate_notebook_page(
     #the number of Braille cells in each row of the grid, and the number of Braille cells 
     #in each column of the grid, which depends on whether the pages were printed in US Letter 
     #or A4 format.
-    number_of_braille_cells_per_grid_row, number_of_braille_cells_per_grid_column = get_number_of_braille_cells_in_grid_width_and_height(is_A4_format_selected, page_numbers_font)
+    number_of_braille_cells_per_grid_row, number_of_braille_cells_per_grid_column = get_number_of_braille_cells_in_grid_width_and_height(is_A4_format_selected)
     
     #If the notebook pages are meant to be printed in simplex mode 
     #("generate_notebook_pages_in_duplex_mode == False"), or if they 
@@ -9376,7 +9772,13 @@ def generate_notebook_page(
         grid_template_editable.text((page_number_outer_margin_x, page_number_middle_y),
         str(starting_page_number + current_page_index), fill=page_numbers_text_color_rgb_tuple_string, 
         font=page_numbers_font, font_size=page_numbers_font_size, anchor="rm")
-        
+    
+    #If the notebook pages are not generated in duplex mode or 
+    #if the current page is left-facing (the value of "current_page_index"
+    #is odd, as the index 0 corresponds to the page 1, which is right-facing),
+    #and if the "do_write_page_numbers" variable is set to "True", then the
+    #page numbers will be written with "lm" text anchoring in the lower left 
+    #corners of the pages.    
     elif do_write_page_numbers:
         
         page_number_outer_margin_x = quarter_inch_margin_pixels_at_300_dpi
@@ -11020,10 +11422,10 @@ def create_default_json_files(json_settings_file_path_name):
         "Scan Resolution in DPI" : 200,
 
         "_comment_2" : number_of_standard_deviations_for_detecting_dots_comment_string,
-        "Braille Dot Detection Multiplier" : 2.0,
+        "Braille Dot Detection Multiplier" : 20.0,
 
         "_comment_3" : brightness_level_comment_string,
-        "Brightness Level" : 0,
+        "Brightness Level" : 20,
 
         "_comment_4" : contrast_level_comment_string,
         "Contrast Level" : 1.0,
@@ -11123,6 +11525,9 @@ def main():
 if __name__ == '__main__':
 
     try:
+        
+
+        
         #=================================================================================== 
         #GLOBAL VARIABLES 
         #===================================================================================
@@ -11150,6 +11555,18 @@ if __name__ == '__main__':
         
         empty_braille_cell_placeholder_string = "empty Braille cell"
         
+        #Every subcell of every Braille cell of every row will be screened 
+        #to see if that subcell's grayscale value falls below the threshold 
+        #for Braille dot detection. As the subcell grayscale values were 
+        #added in the same order in which Braille dots are labeled (1, 2, 3 
+        #in the left column and then 4, 5, and 6 in the right column) then 
+        #the Braille character may be designated by a string of Braille 
+        #dots corresponding to the subcell index plus one (as the "j" 
+        #index is zero-indexed). The "braille_cell_dot_string" string
+        #will be used to get the actual Braille character corresponding 
+        #to that Braille cell by accessing the dictionary of Braille cell 
+        #dot strings  keys to unicode Braille character values 
+        #"dictionary_of_braille_cell_dot_string_keys_to_braille_character_values_for_all_64_characters".
         dictionary_of_braille_cell_dot_string_keys_to_braille_character_values_for_all_64_characters = {
             "1":"⠁", "12":"⠃", "14":"⠉", "145":"⠙", "15":"⠑", "124":"⠋", "1245":"⠛", "125":"⠓", "24":"⠊", "245":"⠚", 
             "13":"⠅", "123":"⠇", "134":"⠍", "1345":"⠝", "135":"⠕", "1234":"⠏", "12345":"⠟", "1235":"⠗", "234":"⠎", "2345":"⠞", 
@@ -11548,8 +11965,8 @@ if __name__ == '__main__':
 
         #SCAN PROCESSING SETTINGS
         dpi_setting_comment_string = f"The 'Scan Resolution in DPI', with possible values of 100 and above, corresponds to the resolution, in dots per inch (DPI), of the scanned scoresheet JPEG files located in the '{scans_folder_name}' subfolder. A scan resolution of 200 DPI gives small file sizes and works reasonably well in terms of accuracy (default setting: 200)."
-        number_of_standard_deviations_for_detecting_dots_comment_string = "The 'Braille Dot Detection Multiplier' is used to calculate a grayscale threshold value that will allow to detect if there is a dot in a given Braille cell subcell. It will determine the number of standard deviations (the number needs to above zero and may contain decimals) that will be subtracted from the mean grayscale value of all pixels within every subcell of the blank Braille grid page scan. If a given subcell average grayscale value in your written Braille scans falls below (is darker than) the following threshold, then it will be detected as a Braille dot in that subcell:  mean - 'Braille Dot Detection Multiplier' * standard deviation, assuming a normal distribution of pixel values, where the pixel values are distributed within about 3 standard deviations on either side of the mean. A value of 'Braille Dot Detection Multiplier' of zero will give the mean as a threshold, while increasingly large positive values will select for darker and darker subcells for dot detection (default setting: 2.0)."
-        brightness_level_comment_string = "The 'Brightness Level' corresponds to the extent to which the R, G and B values (each between 0 and 255) will be lightened or darkened (for negative brightness values) (default setting: 0, or no changes)."
+        number_of_standard_deviations_for_detecting_dots_comment_string = "The 'Braille Dot Detection Multiplier' is used to calculate a grayscale threshold value that will allow to detect if there is a dot in a given Braille cell subcell. It will determine the number of standard deviations (the number needs to above zero and may contain decimals) that will be subtracted from the mean grayscale value of all pixels within every subcell of the blank Braille grid page scan. If a given subcell average grayscale value in your written Braille scans falls below (is darker than) the following threshold, then it will be detected as a Braille dot in that subcell:  mean - 'Braille Dot Detection Multiplier' * standard deviation, assuming a normal distribution of pixel values, where the pixel values are distributed within about 3 standard deviations on either side of the mean. A value of 'Braille Dot Detection Multiplier' of zero will give the mean as a threshold, while increasingly large positive values will select for darker and darker subcells for dot detection (default setting: 20.0)."
+        brightness_level_comment_string = "The 'Brightness Level' corresponds to the extent to which the R, G and B values (each between 0 and 255) will be lightened or darkened (for negative brightness values). This can be useful to bleach out residual smudges on the page from erasing pencil marks (default setting: 20)."
         contrast_level_comment_string = "The 'Contrast Level' setting will adjust the contrast level of the JPEG scan images, with a contrast level of one resulting in no changes, a value less than one and greater than zero decreasing the contrast, and a value above one increasing the contrast (default setting: 1.0, or no changes)."
         paper_color_filter_threshold_comment_string = "The 'Paper Color Filter Threshold', with possible values spanning from 0 to 255, inclusively, will determine the R, G and B value cutoff point above which the pixels on the brightness- and contrast-adjusted image will be set to 255, with the other pixels remaining the same. For example, a threshold of 245 would set all the R, G and B pixel values lighter than it (greater than 245) to 255 and the other R, G and B pixel values would be unchanged (default setting: 255, or no changes)."
         ocr_output_file_format_comment_string = "The 'OCR Output File Format', with possible values of 'RTF' (Rich Text Format File) or 'TXT' (Regular Text File), will determine the file extension of the optical character recognition (OCR) output file (default setting: RTF)."
@@ -11618,7 +12035,7 @@ if __name__ == '__main__':
 \t{{\\*\\cs9\\additive\\f0\\scaps \\sbasedon3 Small Caps Character Style;}}
 \t{{\\*\\cs10\\additive\\f2 \\sbasedon3 Monospace Character Style;}}
 }}
-\\plain\\fs{default_body_font_size_half_points}\\widowctrl\\hyphauto\\ftnbj"""
+\\plain\\fs{default_body_font_size_half_points}\\widowctrl\\hyphauto\\ftnbj """
         
         rtf_prolog_file_name = "rtf_prolog.txt"
         if not os.path.exists(rtf_prolog_file_name):
@@ -11686,6 +12103,18 @@ if __name__ == '__main__':
         
         empty_braille_cell_placeholder_string = "empty Braille cell"
         
+        #Every subcell of every Braille cell of every row will be screened 
+        #to see if that subcell's grayscale value falls below the threshold 
+        #for Braille dot detection. As the subcell grayscale values were 
+        #added in the same order in which Braille dots are labeled (1, 2, 3 
+        #in the left column and then 4, 5, and 6 in the right column) then 
+        #the Braille character may be designated by a string of Braille 
+        #dots corresponding to the subcell index plus one (as the "j" 
+        #index is zero-indexed). The "braille_cell_dot_string" string
+        #will be used to get the actual Braille character corresponding 
+        #to that Braille cell by accessing the dictionary of Braille cell 
+        #dot strings  keys to unicode Braille character values 
+        #"dictionary_of_braille_cell_dot_string_keys_to_braille_character_values_for_all_64_characters".
         dictionary_of_braille_cell_dot_string_keys_to_braille_character_values_for_all_64_characters = {
             "1":"⠁", "12":"⠃", "14":"⠉", "145":"⠙", "15":"⠑", "124":"⠋", "1245":"⠛", "125":"⠓", "24":"⠊", "245":"⠚", 
             "13":"⠅", "123":"⠇", "134":"⠍", "1345":"⠝", "135":"⠕", "1234":"⠏", "12345":"⠟", "1235":"⠗", "234":"⠎", "2345":"⠞", 
@@ -12084,8 +12513,8 @@ if __name__ == '__main__':
 
         #SCAN PROCESSING SETTINGS
         dpi_setting_comment_string = f"The 'Scan Resolution in DPI', with possible values of 100 and above, corresponds to the resolution, in dots per inch (DPI), of the scanned scoresheet JPEG files located in the '{scans_folder_name}' subfolder. A scan resolution of 200 DPI gives small file sizes and works reasonably well in terms of accuracy (default setting: 200)."
-        number_of_standard_deviations_for_detecting_dots_comment_string = "The 'Braille Dot Detection Multiplier' is used to calculate a grayscale threshold value that will allow to detect if there is a dot in a given Braille cell subcell. It will determine the number of standard deviations (the number needs to above zero and may contain decimals) that will be subtracted from the mean grayscale value of all pixels within every subcell of the blank Braille grid page scan. If a given subcell average grayscale value in your written Braille scans falls below (is darker than) the following threshold, then it will be detected as a Braille dot in that subcell:  mean - 'Braille Dot Detection Multiplier' * standard deviation, assuming a normal distribution of pixel values, where the pixel values are distributed within about 3 standard deviations on either side of the mean. A value of 'Braille Dot Detection Multiplier' of zero will give the mean as a threshold, while increasingly large positive values will select for darker and darker subcells for dot detection (default setting: 2.0)."
-        brightness_level_comment_string = "The 'Brightness Level' corresponds to the extent to which the R, G and B values (each between 0 and 255) will be lightened or darkened (for negative brightness values) (default setting: 0, or no changes)."
+        number_of_standard_deviations_for_detecting_dots_comment_string = "The 'Braille Dot Detection Multiplier' is used to calculate a grayscale threshold value that will allow to detect if there is a dot in a given Braille cell subcell. It will determine the number of standard deviations (the number needs to above zero and may contain decimals) that will be subtracted from the mean grayscale value of all pixels within every subcell of the blank Braille grid page scan. If a given subcell average grayscale value in your written Braille scans falls below (is darker than) the following threshold, then it will be detected as a Braille dot in that subcell:  mean - 'Braille Dot Detection Multiplier' * standard deviation, assuming a normal distribution of pixel values, where the pixel values are distributed within about 3 standard deviations on either side of the mean. A value of 'Braille Dot Detection Multiplier' of zero will give the mean as a threshold, while increasingly large positive values will select for darker and darker subcells for dot detection (default setting: 20.0)."
+        brightness_level_comment_string = "The 'Brightness Level' corresponds to the extent to which the R, G and B values (each between 0 and 255) will be lightened or darkened (for negative brightness values). This can be useful to bleach out residual smudges on the page from erasing pencil marks (default setting: 20)."
         contrast_level_comment_string = "The 'Contrast Level' setting will adjust the contrast level of the JPEG scan images, with a contrast level of one resulting in no changes, a value less than one and greater than zero decreasing the contrast, and a value above one increasing the contrast (default setting: 1.0, or no changes)."
         paper_color_filter_threshold_comment_string = "The 'Paper Color Filter Threshold', with possible values spanning from 0 to 255, inclusively, will determine the R, G and B value cutoff point above which the pixels on the brightness- and contrast-adjusted image will be set to 255, with the other pixels remaining the same. For example, a threshold of 245 would set all the R, G and B pixel values lighter than it (greater than 245) to 255 and the other R, G and B pixel values would be unchanged (default setting: 255, or no changes)."
         ocr_output_file_format_comment_string = "The 'OCR Output File Format', with possible values of 'RTF' (Rich Text Format File) or 'TXT' (Regular Text File), will determine the file extension of the optical character recognition (OCR) output file (default setting: RTF)."
@@ -12154,7 +12583,7 @@ if __name__ == '__main__':
 \t{{\\*\\cs9\\additive\\f0\\scaps \\sbasedon3 Small Caps Character Style;}}
 \t{{\\*\\cs10\\additive\\f2 \\sbasedon3 Monospace Character Style;}}
 }}
-\\plain\\fs{default_body_font_size_half_points}\\widowctrl\\hyphauto\\ftnbj"""
+\\plain\\fs{default_body_font_size_half_points}\\widowctrl\\hyphauto\\ftnbj """
         
         rtf_prolog_file_name = "rtf_prolog.txt"
         if not os.path.exists(rtf_prolog_file_name):
